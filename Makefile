@@ -7,10 +7,14 @@ down:
 	docker compose down
 
 dev:
-	./scripts/dev.sh
+	python scripts/start.py
 
 test:
-	pytest knowledge-brain/tests tests/integration
+	pytest knowledge-brain/tests -v
+	pytest meeting-to-scope/tests -v
+	pytest tests/evals/test_eval_framework.py tests/integration -v
+	npm --prefix inbox-agent test
+	npm --prefix frontend test
 
 eval:
 	python tests/evals/runner.py

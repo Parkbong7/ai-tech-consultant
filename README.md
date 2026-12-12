@@ -1,54 +1,62 @@
 # AI Tech Consultant
 
-Production-oriented multi-module engineering platform consisting of three independent backend services and a lightweight React frontend.
+Production-oriented multi-module engineering platform consisting of three independent backend AI services, an integrated React dashboard, and a shared evaluation framework.
 
 ## Architecture Overview
 
-1. **Knowledge Brain (`knowledge-brain/`)** — Python + FastAPI  
-   Single source of truth for organizational knowledge. Exposes a REST API for ingestion, retrieval, chatbot Q&A, and feedback/learning.
-   - `ingestion/` — Sitemap discovery & version tracking, content hashing, incremental updates, deleted-article handling, retry handling, checkpoints, and resumable batch processing.
-   - `processing/` — Parsing, chunking, image-article linking, and screenshot interpretation (`vision_processor.py`).
-   - `retrieval/` — Embedding indexing and vector search.
-   - `chatbot/` — Grounded RAG Q&A orchestration.
-   - `learning/` — Feedback capture and knowledge-gap tracking.
-   - `providers/` — Separated LLM generation (`mock` / `claude`) and embedding (`sentence-transformers` / `mock`) providers.
+1. **Knowledge Brain (`knowledge-brain/`)** — Python + FastAPI (`http://localhost:8001`)
+   - Single source of truth for Brilliant Directories support knowledge (`data/vectordb/`, 1,559 articles / 9,729 chunks).
+   - Exposes ingestion, retrieval (`/api/knowledge/search`), grounded RAG Q&A (`/api/knowledge/ask`), stats, health, and expert feedback APIs.
+2. **Inbox Agent (`inbox-agent/`)** — TypeScript + Node.js (`http://localhost:8002`)
+   - Consumes Knowledge Brain via REST API to classify customer emails, detect prompt injections, draft grounded replies, and record human-in-the-loop feedback (`data/sync/inbox_feedback.json`).
+   - Automatic email sending is intentionally disabled.
+3. **Meeting-to-Scope Multi-Agent System (`meeting-to-scope/`)** — Python + FastAPI (`http://localhost:8003`)
+   - Sequential 4-agent orchestration (Requirement Analyst → Product Researcher → Scope Estimator → Proposal Writer) plus Follow-up Scope Change Detection backed by persistent proposals (`data/sync/meeting_proposals/`).
+   - Human approval (`pending_human_approval`) is mandatory on all proposals.
+4. **Frontend Control Plane (`frontend/`)** — React + Vite + TypeScript (`http://localhost:5173`)
+   - SaaS dashboard with 6 integrated views: Dashboard, Knowledge Brain, Inbox Agent, Meeting-to-Scope, Follow-up Analysis, and Evaluations.
 
-2. **Inbox Agent (`inbox-agent/`)** — TypeScript  
-   Independent service for inbox triage and response drafting. Consumes Knowledge Brain via its REST API.
+## Prerequisites (Local One-Command Startup)
 
-3. **Meeting-to-Scope Multi-Agent System (`meeting-to-scope/`)** — Python  
-   Independent multi-agent service that converts meeting transcripts into structured technical scope artifacts. Consumes Knowledge Brain via its REST API.
+- **Python 3.11+** with dependencies installed (`knowledge-brain` and `meeting-to-scope`, including `uvicorn`, `fastapi`, `httpx`, `sentence-transformers`, `chromadb`, `google-genai`)
+- **Node.js 22+** & `npm` with `node_modules` installed in `inbox-agent/` and `frontend/`
+- Root `.env` configured from `.env.example` (e.g., `LLM_PROVIDER=gemini`, `GEMINI_API_KEY=...`, `GEMINI_MODEL=gemini-3.5-flash-lite`)
 
-4. **Frontend (`frontend/`)** — React + TypeScript (Vite)  
-   Lightweight web UI connecting to the module APIs.
+*(Note: `docker-compose.yml` is also included at the root, though on hosts without an active Docker daemon—or when loading root `./tests/evals/results/` and `./data/samples/` directly via Vite—use `python scripts/start.py`.)*
 
-## Repository Layout
+## One-Command Startup & Shutdown
 
-```text
-├── knowledge-brain/     # Module 1: Python + FastAPI Knowledge Brain
-├── inbox-agent/         # Module 2: TypeScript Inbox Agent
-├── meeting-to-scope/    # Module 3: Python Multi-Agent Scope System
-├── frontend/            # Lightweight React + TypeScript UI
-├── data/                # Separated raw, processed, images, vectordb, sync & sample data
-├── docs/                # Architecture, API contracts, ADRs
-├── tests/               # Cross-module integration & AI evaluation suites
-└── scripts/             # Local one-command launch scripts
+Start **all four services** in dependency order (Knowledge Brain → Inbox Agent & Meeting-to-Scope → Frontend after backend health checks pass):
+
+```powershell
+python scripts/start.py
 ```
 
-## Quickstart (One-Command Execution)
-
-### Option 1: Docker Compose
-```bash
-cp .env.example .env
-docker compose up --build
-```
-
-### Option 2: Local Dev Scripts
-- **Windows (PowerShell):** `./scripts/dev.ps1`
+Platform wrappers:
+- **Windows PowerShell:** `./scripts/dev.ps1`
 - **macOS / Linux:** `./scripts/dev.sh`
 - **Make:** `make dev`
 
-## Current Implementation Status
+**Shutdown:** Press `Ctrl+C` (or send `SIGTERM`) in the startup terminal. All child process trees are terminated cleanly in reverse startup order, preserving `data/vectordb/`, `data/sync/`, and `tests/evals/results/`. Logs are written to `data/sync/logs/`.
 
-- Repository skeleton, separated data directories, provider abstractions, and evaluation test structure are initialized.
-- **Active implementation:** Knowledge Brain ingestion pipeline (`knowledge-brain/app/ingestion/`) supporting sitemap discovery, version tracking, content hashing, retries, checkpoints, resumable batches, incremental updates, and deleted-article detection.
+**Automated Readiness Self-Test:**
+```powershell
+python scripts/start.py --exit-after-ready
+```
+
+## Testing & Evaluations
+
+```powershell
+# Backend & shared tests
+pytest knowledge-brain/tests -v
+pytest meeting-to-scope/tests -v
+npm --prefix inbox-agent test
+pytest tests/evals/test_eval_framework.py tests/integration -v
+
+# Frontend production build & tests
+npm --prefix frontend run build
+npm --prefix frontend test
+
+# Evaluation runner (see EVALS.md for measured results)
+python -m tests.evals.runner --task all --mode mock --limit 5
+```
