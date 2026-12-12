@@ -10,11 +10,13 @@ from app.clients.knowledge_brain_client import (
 )
 from app.core.config import settings
 from app.models.scope import (
+    FollowUpAnalysisResponse,
+    FollowUpMeetingInput,
     GenerateProposalResponse,
     MeetingTranscriptInput,
     RequirementAnalysisResult,
 )
-from app.orchestrator import ScopeOrchestrator
+from app.orchestrator import FollowUpOrchestrator, ScopeOrchestrator
 from app.providers.base import (
     LLMConfigurationError,
     LLMProviderError,
@@ -22,6 +24,11 @@ from app.providers.base import (
     UnsupportedLLMProviderError,
 )
 from app.providers.factory import get_llm_provider
+from app.storage.proposal_store import (
+    OriginalProposalNotFoundError,
+    ProposalMeetingMismatchError,
+    ProposalStore,
+)
 
 router = APIRouter(tags=["meeting-to-scope"])
 
@@ -42,6 +49,39 @@ def get_scope_orchestrator() -> ScopeOrchestrator:
         knowledge_client=get_knowledge_client(),
         llm_provider=get_llm_provider(settings),
     )
+
+
+def get_proposal_store() -> ProposalStore:
+    return ProposalStore(settings.proposal_store_dir)
+
+
+def get_follow_up_orchestrator() -> FollowUpOrchestrator:
+    return FollowUpOrchestrator.from_dependencies(
+        proposal_store=get_proposal_store(),
+        knowledge_client=get_knowledge_client(),
+        llm_provider=get_llm_provider(settings),
+    )
+
+
+def _raise_for_upstream_error(exc: Exception, *, default_llm_detail: str) -> None:
+    if isinstance(exc, (LLMConfigurationError, UnsupportedLLMProviderError)):
+        raise HTTPException(
+            status_code=503,
+            detail="LLM provider is unavailable or not configured.",
+        ) from exc
+    if isinstance(exc, LLMTimeoutError):
+        raise HTTPException(status_code=504, detail="LLM request timed out.") from exc
+    if isinstance(exc, KnowledgeBrainTimeoutError):
+        raise HTTPException(status_code=504, detail="Knowledge Brain request timed out.") from exc
+    if isinstance(exc, KnowledgeBrainError):
+        status = 502 if exc.status_code is not None and exc.status_code >= 500 else 503
+        raise HTTPException(
+            status_code=status,
+            detail="Knowledge Brain service is unavailable or returned an error.",
+        ) from exc
+    if isinstance(exc, LLMProviderError):
+        raise HTTPException(status_code=502, detail=default_llm_detail) from exc
+    raise exc
 
 
 @router.get("/health")
@@ -74,42 +114,38 @@ async def analyze_requirements(payload: MeetingTranscriptInput) -> RequirementAn
     try:
         analyst = get_requirement_analyst()
         return await analyst.analyze(payload)
-    except (LLMConfigurationError, UnsupportedLLMProviderError) as exc:
-        raise HTTPException(
-            status_code=503,
-            detail="LLM provider is unavailable or not configured.",
-        ) from exc
-    except LLMTimeoutError as exc:
-        raise HTTPException(status_code=504, detail="LLM request timed out.") from exc
-    except LLMProviderError as exc:
-        raise HTTPException(
-            status_code=502,
-            detail="LLM provider failed to process the transcript.",
-        ) from exc
+    except Exception as exc:
+        _raise_for_upstream_error(
+            exc,
+            default_llm_detail="LLM provider failed to process the transcript.",
+        )
 
 
 @router.post("/api/scope/generate-proposal", response_model=GenerateProposalResponse)
 async def generate_proposal(payload: MeetingTranscriptInput) -> GenerateProposalResponse:
     try:
         orchestrator = get_scope_orchestrator()
-        return await orchestrator.generate_proposal(payload)
-    except (LLMConfigurationError, UnsupportedLLMProviderError) as exc:
-        raise HTTPException(
-            status_code=503,
-            detail="LLM provider is unavailable or not configured.",
-        ) from exc
-    except LLMTimeoutError as exc:
-        raise HTTPException(status_code=504, detail="LLM request timed out.") from exc
-    except KnowledgeBrainTimeoutError as exc:
-        raise HTTPException(status_code=504, detail="Knowledge Brain request timed out.") from exc
-    except KnowledgeBrainError as exc:
-        status = 502 if exc.status_code is not None and exc.status_code >= 500 else 503
-        raise HTTPException(
-            status_code=status,
-            detail="Knowledge Brain service is unavailable or returned an error.",
-        ) from exc
-    except LLMProviderError as exc:
-        raise HTTPException(
-            status_code=502,
-            detail="LLM provider failed during proposal generation.",
-        ) from exc
+        result = await orchestrator.generate_proposal(payload)
+        get_proposal_store().save(result)
+        return result
+    except Exception as exc:
+        _raise_for_upstream_error(
+            exc,
+            default_llm_detail="LLM provider failed during proposal generation.",
+        )
+
+
+@router.post("/api/scope/analyze-follow-up", response_model=FollowUpAnalysisResponse)
+async def analyze_follow_up(payload: FollowUpMeetingInput) -> FollowUpAnalysisResponse:
+    try:
+        orchestrator = get_follow_up_orchestrator()
+        return await orchestrator.analyze_follow_up(payload)
+    except OriginalProposalNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ProposalMeetingMismatchError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from exc
+    except Exception as exc:
+        _raise_for_upstream_error(
+            exc,
+            default_llm_detail="LLM provider failed during follow-up analysis.",
+        )

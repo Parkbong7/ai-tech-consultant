@@ -11,10 +11,12 @@ Independent FastAPI service that converts client discovery meeting transcripts i
   2. **Product Researcher (`app/agents/product_researcher.py`):** Queries Knowledge Brain per requirement and classifies support as `supported`, `partially_supported`, `unsupported`, or `unknown` with grounded article citations.
   3. **Scope Estimator (`app/agents/scope_estimator.py`):** Converts requirements and research findings into `configuration` vs `custom_development` scope items and low/high hour ranges without inventing prices or rates.
   4. **Proposal Writer (`app/agents/proposal_writer.py`):** Produces a non-technical client proposal with mandatory `approval_status="pending_human_approval"`, `requires_human_approval=True`, and `auto_send_enabled=False`.
+- **Follow-up Scope Change Detection (`app/agents/follow_up_analyst.py` & `app/storage/proposal_store.py`):** Compares initial saved proposals against follow-up meeting transcripts (`unchanged`, `modified`, `newly_added`, `removed`), verifies changed requests against Knowledge Brain, detects `out_of_scope` requests with mandatory evidence, deterministically recalculates hour deltas, and produces a human-approval-gated `RevisedProposal`.
 - **FastAPI Endpoints (`app/api/routes.py`):**
   - `GET /health`
   - `POST /api/scope/analyze-requirements`
   - `POST /api/scope/generate-proposal`
+  - `POST /api/scope/analyze-follow-up`
 
 ## Running Locally
 

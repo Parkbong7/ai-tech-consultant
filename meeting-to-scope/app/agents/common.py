@@ -35,3 +35,26 @@ def require_non_empty_str(raw: Any, field_name: str) -> str:
     if not isinstance(raw, str) or not raw.strip():
         raise ValueError(f"{field_name} must be a non-empty string.")
     return raw.strip()
+
+
+def parse_hours(raw: Any, field_name: str) -> float:
+    """Validate and round a non-negative numeric hour value."""
+    if isinstance(raw, bool) or not isinstance(raw, (int, float)):
+        raise ValueError(f"{field_name} must be a number.")
+    value = float(raw)
+    if value < 0:
+        raise ValueError(f"{field_name} must be non-negative.")
+    return round(value, 2)
+
+
+def merge_unique_strings(*lists: list[str]) -> list[str]:
+    """Combine multiple string lists while preserving order and removing duplicates."""
+    seen: set[str] = set()
+    merged: list[str] = []
+    for entries in lists:
+        for item in entries:
+            cleaned = item.strip()
+            if cleaned and cleaned not in seen:
+                seen.add(cleaned)
+                merged.append(cleaned)
+    return merged

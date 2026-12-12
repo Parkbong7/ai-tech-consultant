@@ -520,7 +520,7 @@ def test_proposal_writer_citations_and_mandatory_human_approval() -> None:
     assert fallback_proposal.citations == [citation]
 
 
-def test_full_orchestration_and_api_endpoint_and_kb_failures() -> None:
+def test_full_orchestration_and_api_endpoint_and_kb_failures(tmp_path: Any) -> None:
     stage_order: list[str] = []
 
     def llm_router(prompt: str, system_prompt: str | None) -> Any:
@@ -638,8 +638,12 @@ def test_full_orchestration_and_api_endpoint_and_kb_failures() -> None:
     assert len(res.proposal.citations) == 1
 
     # API route integration test with dependency override
+    from app.storage.proposal_store import ProposalStore
+
     original_factory = routes.get_scope_orchestrator
+    original_store_factory = routes.get_proposal_store
     try:
+        routes.get_proposal_store = lambda: ProposalStore(tmp_path / "proposals")  # type: ignore[assignment]
         routes.get_scope_orchestrator = lambda: orchestrator  # type: ignore[assignment]
         client = TestClient(app)
         api_res = client.post(
@@ -678,3 +682,4 @@ def test_full_orchestration_and_api_endpoint_and_kb_failures() -> None:
         assert timeout_res.status_code == 504
     finally:
         routes.get_scope_orchestrator = original_factory
+        routes.get_proposal_store = original_store_factory

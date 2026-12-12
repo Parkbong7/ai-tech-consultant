@@ -13,6 +13,14 @@ ApprovalStatus = Literal[
     "changes_requested",
     "rejected",
 ]
+RequirementChangeStatus = Literal["unchanged", "modified", "newly_added", "removed"]
+ScopeChangeCoverage = Literal[
+    "already_covered",
+    "additional_configuration",
+    "additional_custom_development",
+    "out_of_scope",
+]
+EstimateChangeAction = Literal["unchanged", "updated", "added", "removed", "out_of_scope"]
 
 
 class MeetingTranscriptInput(BaseModel):
@@ -162,3 +170,169 @@ class GenerateProposalResponse(BaseModel):
     scope_items: list[ScopeItem] = Field(default_factory=list)
     estimates: list[DeveloperEstimate] = Field(default_factory=list)
     proposal: ClientProposal
+
+
+class FollowUpMeetingInput(BaseModel):
+    """Input payload for analyzing a follow-up meeting against an existing proposal."""
+
+    original_meeting_id: str = Field(min_length=1)
+    original_proposal_id: str = Field(min_length=1)
+    follow_up_meeting_id: str = Field(min_length=1)
+    follow_up_transcript: str = Field(min_length=1)
+    client_name: str | None = None
+    meeting_title: str | None = None
+    meeting_date: str | None = None
+    participants: list[str] = Field(default_factory=list)
+    notes: str | None = None
+
+    @field_validator(
+        "original_meeting_id",
+        "original_proposal_id",
+        "follow_up_meeting_id",
+        "follow_up_transcript",
+    )
+    @classmethod
+    def follow_up_must_not_be_blank(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("Field must not be blank.")
+        return cleaned
+
+
+class RequirementComparisonItem(BaseModel):
+    """Comparison status of a single requirement between initial scope and follow-up call."""
+
+    requirement_key: str
+    change_status: RequirementChangeStatus
+    original_requirement_id: str | None = None
+    follow_up_requirement_id: str | None = None
+    title: str
+    original_description: str | None = None
+    updated_description: str | None = None
+    priority: RequirementPriority
+    reason: str
+    speaker_evidence: str | None = None
+
+
+class ScopeChangeItem(BaseModel):
+    """Classified scope impact for a changed or newly introduced requirement."""
+
+    change_id: str
+    requirement_key: str
+    original_requirement_id: str | None = None
+    title: str
+    change_status: RequirementChangeStatus
+    coverage_status: ScopeChangeCoverage
+    already_covered_by_original_scope: bool
+    requires_additional_configuration: bool
+    requires_additional_custom_development: bool
+    out_of_scope: bool
+    rationale: str
+    out_of_scope_evidence: str | None = None
+    affected_scope_ids: list[str] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def validate_out_of_scope_evidence(self) -> "ScopeChangeItem":
+        if not self.rationale.strip():
+            raise ValueError("rationale must be non-empty.")
+        if self.coverage_status == "out_of_scope" or self.out_of_scope:
+            if self.coverage_status != "out_of_scope" or not self.out_of_scope:
+                raise ValueError("coverage_status and out_of_scope flag must agree.")
+            if not self.out_of_scope_evidence or not self.out_of_scope_evidence.strip():
+                raise ValueError(
+                    "out_of_scope items must include explicit supporting evidence."
+                )
+        return self
+
+
+class RevisedScopeItemEstimate(BaseModel):
+    """Hour range delta comparing an original scope item against revised follow-up sizing."""
+
+    scope_id: str
+    requirement_key: str
+    original_requirement_id: str | None = None
+    title: str
+    action: EstimateChangeAction
+    work_type: ScopeWorkType | None = None
+    original_min_hours: float = Field(ge=0.0)
+    original_max_hours: float = Field(ge=0.0)
+    revised_min_hours: float = Field(ge=0.0)
+    revised_max_hours: float = Field(ge=0.0)
+    delta_min_hours: float
+    delta_max_hours: float
+    complexity: ComplexityLevel
+    confidence: ConfidenceLevel
+    explanation: str
+    uncertainties: list[str] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def validate_hour_ranges(self) -> "RevisedScopeItemEstimate":
+        if self.original_max_hours < self.original_min_hours:
+            raise ValueError("original_max_hours must be >= original_min_hours.")
+        if self.revised_max_hours < self.revised_min_hours:
+            raise ValueError("revised_max_hours must be >= revised_min_hours.")
+        return self
+
+
+class RevisedEstimateSummary(BaseModel):
+    """Deterministic hour totals comparing original and revised estimates."""
+
+    items: list[RevisedScopeItemEstimate] = Field(default_factory=list)
+    original_total_min_hours: float = Field(default=0.0, ge=0.0)
+    original_total_max_hours: float = Field(default=0.0, ge=0.0)
+    revised_total_min_hours: float = Field(default=0.0, ge=0.0)
+    revised_total_max_hours: float = Field(default=0.0, ge=0.0)
+    delta_min_hours: float = 0.0
+    delta_max_hours: float = 0.0
+    revised_configuration_min_hours: float = Field(default=0.0, ge=0.0)
+    revised_configuration_max_hours: float = Field(default=0.0, ge=0.0)
+    revised_custom_development_min_hours: float = Field(default=0.0, ge=0.0)
+    revised_custom_development_max_hours: float = Field(default=0.0, ge=0.0)
+    hour_change_summary: str
+    validation_fallback: bool = False
+    fallback_reason: str | None = None
+
+
+class RevisedProposal(BaseModel):
+    """Follow-up proposal revision always gated behind human approval."""
+
+    proposal_id: str
+    original_proposal_id: str
+    original_meeting_id: str
+    follow_up_meeting_id: str
+    client_name: str
+    change_summary: str
+    original_scope: list[str] = Field(default_factory=list)
+    added_requirements: list[str] = Field(default_factory=list)
+    modified_requirements: list[str] = Field(default_factory=list)
+    removed_requirements: list[str] = Field(default_factory=list)
+    out_of_scope_items: list[str] = Field(default_factory=list)
+    revised_estimates: RevisedEstimateSummary
+    proposed_solution: str
+    deliverables: list[str] = Field(default_factory=list)
+    assumptions: list[str] = Field(default_factory=list)
+    exclusions: list[str] = Field(default_factory=list)
+    open_questions: list[str] = Field(default_factory=list)
+    citations: list[KnowledgeCitation] = Field(default_factory=list)
+    approval_status: ApprovalStatus = "pending_human_approval"
+    requires_human_approval: Literal[True] = True
+    auto_send_enabled: Literal[False] = False
+    validation_fallback: bool = False
+    fallback_reason: str | None = None
+    generated_at: datetime
+
+
+class FollowUpAnalysisResponse(BaseModel):
+    """Complete response returned by POST /api/scope/analyze-follow-up."""
+
+    original_meeting_id: str
+    original_proposal_id: str
+    follow_up_meeting_id: str
+    follow_up_transcript: str
+    requirement_comparisons: list[RequirementComparisonItem] = Field(default_factory=list)
+    scope_changes: list[ScopeChangeItem] = Field(default_factory=list)
+    product_research: list[ProductResearchFinding] = Field(default_factory=list)
+    updated_estimates: RevisedEstimateSummary
+    revised_proposal: RevisedProposal
+    validation_fallback: bool = False
+    fallback_reason: str | None = None

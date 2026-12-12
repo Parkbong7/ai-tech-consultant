@@ -32,6 +32,14 @@ class Settings:
         default_factory=lambda: os.getenv("ANTHROPIC_API_KEY", ""),
         repr=False,
     )
+    proposal_store_dir: Path = field(
+        default_factory=lambda: Path(
+            os.getenv(
+                "MEETING_TO_SCOPE_PROPOSAL_DIR",
+                str(_REPO_ROOT / "data" / "sync" / "meeting_proposals"),
+            )
+        )
+    )
 
 
 settings = Settings()
