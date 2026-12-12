@@ -10,6 +10,7 @@ export interface InboxAgentEnv {
   llmProvider: LLMProviderName;
   geminiApiKey: string;
   geminiModel: string;
+  inboxFeedbackFile: string;
 }
 
 const VALID_PROVIDERS = new Set<LLMProviderName>(["mock", "gemini", "claude"]);
@@ -68,6 +69,11 @@ function resolveRootEnvCandidates(): string[] {
   ];
 }
 
+function resolveDefaultFeedbackFile(): string {
+  const currentDir = path.dirname(fileURLToPath(import.meta.url));
+  return path.resolve(currentDir, "..", "..", "..", "data", "sync", "inbox_feedback.json");
+}
+
 export function loadEnv(
   sourceEnv: Record<string, string | undefined> = process.env,
   options: { loadRootDotEnv?: boolean } = {},
@@ -98,6 +104,8 @@ export function loadEnv(
     llmProvider,
     geminiApiKey: sourceEnv.GEMINI_API_KEY ?? sourceEnv.GOOGLE_API_KEY ?? "",
     geminiModel: (sourceEnv.GEMINI_MODEL ?? DEFAULT_GEMINI_MODEL).trim() || DEFAULT_GEMINI_MODEL,
+    inboxFeedbackFile:
+      (sourceEnv.INBOX_FEEDBACK_FILE ?? "").trim() || resolveDefaultFeedbackFile(),
   };
 }
 

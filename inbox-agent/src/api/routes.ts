@@ -16,9 +16,16 @@ import {
 } from "../providers/modelProvider.js";
 import { createLLMProvider } from "../providers/providerFactory.js";
 import { DraftService } from "../services/draftService.js";
+import { FeedbackService } from "../services/feedbackService.js";
 import { TriageService, validateEmailMessage } from "../services/triageService.js";
 import { DraftValidationError, type EmailDraftResult } from "../types/draft.js";
 import type { EmailMessage } from "../types/email.js";
+import {
+  FeedbackValidationError,
+  type FeedbackRecord,
+  type FeedbackStatsResponse,
+  type FeedbackSubmissionInput,
+} from "../types/feedback.js";
 import { TriageValidationError, type TriageResult } from "../types/triage.js";
 
 export const DEFAULT_MAX_BODY_BYTES = 64 * 1024;
@@ -50,6 +57,10 @@ export interface InboxAgentDependencies {
   draftService: {
     createDraft(email: EmailMessage, triage: TriageResult): Promise<EmailDraftResult>;
   };
+  feedbackService?: {
+    recordFeedback(input: FeedbackSubmissionInput): FeedbackRecord;
+    getStats(): FeedbackStatsResponse;
+  };
   maxBodyBytes?: number;
 }
 
@@ -76,10 +87,10 @@ function isJsonContentType(header: string | undefined): boolean {
   return mime === "application/json";
 }
 
-async function readJsonBody(
+async function readJsonObject(
   req: http.IncomingMessage,
   maxBodyBytes: number,
-): Promise<EmailMessage> {
+): Promise<Record<string, unknown>> {
   if (!isJsonContentType(req.headers["content-type"])) {
     throw new HttpRequestError(415, "Content-Type must be application/json.");
   }
@@ -126,7 +137,7 @@ async function readJsonBody(
     throw new HttpRequestError(400, "Request body must be a JSON object.");
   }
 
-  return validateEmailMessage(parsed as EmailMessage);
+  return parsed as Record<string, unknown>;
 }
 
 function handleRouteError(res: http.ServerResponse, err: unknown): void {
@@ -134,7 +145,11 @@ function handleRouteError(res: http.ServerResponse, err: unknown): void {
     sendJson(res, err.statusCode, { detail: err.message });
     return;
   }
-  if (err instanceof TriageValidationError || err instanceof DraftValidationError) {
+  if (
+    err instanceof TriageValidationError ||
+    err instanceof DraftValidationError ||
+    err instanceof FeedbackValidationError
+  ) {
     sendJson(res, 400, { detail: err.message });
     return;
   }
@@ -194,6 +209,7 @@ export function createDefaultDependencies(): InboxAgentDependencies {
         return getServices().draft.createDraft(email, triage);
       },
     },
+    feedbackService: new FeedbackService(env.inboxFeedbackFile),
     maxBodyBytes: DEFAULT_MAX_BODY_BYTES,
   };
 }
@@ -202,7 +218,10 @@ export function createInboxRouter(
   overrides: Partial<InboxAgentDependencies> = {},
 ): (req: http.IncomingMessage, res: http.ServerResponse) => Promise<void> {
   const defaults =
-    overrides.knowledgeClient && overrides.triageService && overrides.draftService
+    overrides.knowledgeClient &&
+    overrides.triageService &&
+    overrides.draftService &&
+    overrides.feedbackService
       ? undefined
       : createDefaultDependencies();
 
@@ -210,6 +229,7 @@ export function createInboxRouter(
     knowledgeClient: overrides.knowledgeClient ?? defaults!.knowledgeClient,
     triageService: overrides.triageService ?? defaults!.triageService,
     draftService: overrides.draftService ?? defaults!.draftService,
+    feedbackService: overrides.feedbackService ?? defaults!.feedbackService,
     maxBodyBytes: overrides.maxBodyBytes ?? DEFAULT_MAX_BODY_BYTES,
   };
 
@@ -260,7 +280,8 @@ export function createInboxRouter(
           return;
         }
 
-        const email = await readJsonBody(req, deps.maxBodyBytes ?? DEFAULT_MAX_BODY_BYTES);
+        const rawPayload = await readJsonObject(req, deps.maxBodyBytes ?? DEFAULT_MAX_BODY_BYTES);
+        const email = validateEmailMessage(rawPayload as unknown as EmailMessage);
 
         if (pathname === "/api/inbox/triage") {
           const triage = await deps.triageService.triageEmail(email);
@@ -282,6 +303,28 @@ export function createInboxRouter(
           draft,
         };
         sendJson(res, 200, processed);
+        return;
+      }
+
+      if (pathname === "/api/inbox/feedback") {
+        if (method !== "POST") {
+          sendJson(res, 405, { detail: "Method not allowed." });
+          return;
+        }
+        const rawPayload = await readJsonObject(req, deps.maxBodyBytes ?? DEFAULT_MAX_BODY_BYTES);
+        const record = deps.feedbackService!.recordFeedback(
+          rawPayload as unknown as FeedbackSubmissionInput,
+        );
+        sendJson(res, 201, record);
+        return;
+      }
+
+      if (pathname === "/api/inbox/feedback/stats") {
+        if (method !== "GET") {
+          sendJson(res, 405, { detail: "Method not allowed." });
+          return;
+        }
+        sendJson(res, 200, deps.feedbackService!.getStats());
         return;
       }
 
