@@ -1,5 +1,8 @@
 import { API_URLS, apiRequest } from "./client";
 import type {
+  FollowUpAnalysisResponse,
+  FollowUpMeetingInput,
+  FollowUpSampleCase,
   GenerateProposalResponse,
   MeetingTranscriptInput,
   ProposalListResponse,
@@ -31,10 +34,32 @@ export const scopeApi = {
     });
   },
 
+  getProposal(proposalId: string): Promise<GenerateProposalResponse> {
+    return apiRequest<GenerateProposalResponse>(
+      `${SCOPE_BASE}/api/scope/proposals/${encodeURIComponent(proposalId)}`,
+      { timeoutMs: 8_000 },
+    );
+  },
+
+  analyzeFollowUp(payload: FollowUpMeetingInput): Promise<FollowUpAnalysisResponse> {
+    return apiRequest<FollowUpAnalysisResponse>(`${SCOPE_BASE}/api/scope/analyze-follow-up`, {
+      method: "POST",
+      body: payload,
+      timeoutMs: 150_000,
+    });
+  },
+
   async getSampleMeetings(): Promise<MeetingTranscriptInput[]> {
     const res = await apiRequest<{ meetings: MeetingTranscriptInput[] }>("/__samples/meeting", {
       timeoutMs: 8_000,
     });
     return res.meetings ?? [];
+  },
+
+  async getSampleFollowUps(): Promise<FollowUpSampleCase[]> {
+    const res = await apiRequest<{ followUps: FollowUpSampleCase[] }>("/__samples/followups", {
+      timeoutMs: 8_000,
+    });
+    return res.followUps ?? [];
   },
 };

@@ -156,3 +156,14 @@ async def analyze_follow_up(payload: FollowUpMeetingInput) -> FollowUpAnalysisRe
 async def list_saved_proposals() -> ProposalListResponse:
     summaries = get_proposal_store().list_summaries()
     return ProposalListResponse(total=len(summaries), proposals=summaries)
+
+
+@router.get("/api/scope/proposals/{proposal_id}", response_model=GenerateProposalResponse)
+async def get_saved_proposal(proposal_id: str) -> GenerateProposalResponse:
+    stored = get_proposal_store().get(proposal_id)
+    if stored is None:
+        raise HTTPException(
+            status_code=404,
+            detail=f"Original proposal '{proposal_id}' was not found.",
+        )
+    return stored

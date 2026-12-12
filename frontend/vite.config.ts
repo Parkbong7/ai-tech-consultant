@@ -10,8 +10,36 @@ function evalResultsPlugin(): Plugin {
     __dirname,
     "../data/samples/meetings/sample_discovery_meeting.json",
   );
+  const scopeEvalFile = path.resolve(
+    __dirname,
+    "../tests/evals/datasets/meeting_to_scope_eval.json",
+  );
 
   const handler = (req: IncomingMessage, res: ServerResponse, next: () => void) => {
+    if (req.url === "/__samples/followups" && req.method === "GET") {
+      try {
+        if (!fs.existsSync(scopeEvalFile)) {
+          res.writeHead(404, { "Content-Type": "application/json" });
+          res.end(JSON.stringify({ detail: "Follow-up samples dataset not found." }));
+          return;
+        }
+        const raw = JSON.parse(fs.readFileSync(scopeEvalFile, "utf-8")) as {
+          cases?: Array<Record<string, unknown>>;
+        };
+        const followUps = (raw.cases ?? []).filter((c) => c.kind === "follow_up");
+        res.writeHead(200, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ followUps }));
+      } catch (error) {
+        res.writeHead(500, { "Content-Type": "application/json" });
+        res.end(
+          JSON.stringify({
+            detail: error instanceof Error ? error.message : "Failed to load follow-up samples.",
+          }),
+        );
+      }
+      return;
+    }
+
     if (req.url === "/__samples/meeting" && req.method === "GET") {
       try {
         if (!fs.existsSync(sampleMeetingFile)) {

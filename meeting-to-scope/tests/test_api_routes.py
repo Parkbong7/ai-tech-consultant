@@ -180,3 +180,11 @@ def test_list_saved_proposals_endpoint(monkeypatch: pytest.MonkeyPatch, tmp_path
     assert data["proposals"][0]["requirements_count"] == 1
     assert data["proposals"][0]["approval_status"] == "pending_human_approval"
     assert data["proposals"][0]["auto_send_enabled"] is False
+
+    detail_res = client.get("/api/scope/proposals/PROP-LIST-001")
+    assert detail_res.status_code == 200
+    assert detail_res.json()["meeting_id"] == "mtg-list-1"
+    assert len(detail_res.json()["extracted_requirements"]["requirements"]) == 1
+
+    missing_detail = client.get("/api/scope/proposals/PROP-UNKNOWN-999")
+    assert missing_detail.status_code == 404

@@ -327,6 +327,155 @@ export interface ProposalListResponse {
   proposals: SavedProposalSummary[];
 }
 
+export type RequirementChangeStatus = "unchanged" | "modified" | "newly_added" | "removed";
+export type ScopeChangeCoverage =
+  | "already_covered"
+  | "additional_configuration"
+  | "additional_custom_development"
+  | "out_of_scope";
+
+export interface FollowUpMeetingInput {
+  original_meeting_id: string;
+  original_proposal_id: string;
+  follow_up_meeting_id: string;
+  follow_up_transcript: string;
+  client_name?: string | null;
+  meeting_title?: string | null;
+  meeting_date?: string | null;
+  participants?: string[];
+  notes?: string | null;
+}
+
+export interface RequirementComparisonItem {
+  requirement_key: string;
+  change_status: RequirementChangeStatus;
+  original_requirement_id: string | null;
+  follow_up_requirement_id: string | null;
+  title: string;
+  original_description: string | null;
+  updated_description: string | null;
+  priority: RequirementPriority;
+  reason: string;
+  speaker_evidence: string | null;
+}
+
+export interface ScopeChangeItem {
+  change_id: string;
+  requirement_key: string;
+  original_requirement_id: string | null;
+  title: string;
+  change_status: RequirementChangeStatus;
+  coverage_status: ScopeChangeCoverage;
+  already_covered_by_original_scope: boolean;
+  requires_additional_configuration: boolean;
+  requires_additional_custom_development: boolean;
+  out_of_scope: boolean;
+  rationale: string;
+  out_of_scope_evidence: string | null;
+  affected_scope_ids: string[];
+}
+
+export interface RevisedScopeItemEstimate {
+  scope_id: string;
+  requirement_key: string;
+  original_requirement_id: string | null;
+  title: string;
+  action: "unchanged" | "updated" | "added" | "removed" | "out_of_scope";
+  work_type: ScopeWorkType | null;
+  original_min_hours: number;
+  original_max_hours: number;
+  revised_min_hours: number;
+  revised_max_hours: number;
+  delta_min_hours: number;
+  delta_max_hours: number;
+  complexity: "low" | "medium" | "high";
+  confidence: "high" | "medium" | "low";
+  explanation: string;
+  uncertainties: string[];
+}
+
+export interface RevisedEstimateSummary {
+  items: RevisedScopeItemEstimate[];
+  original_total_min_hours: number;
+  original_total_max_hours: number;
+  revised_total_min_hours: number;
+  revised_total_max_hours: number;
+  delta_min_hours: number;
+  delta_max_hours: number;
+  revised_configuration_min_hours: number;
+  revised_configuration_max_hours: number;
+  revised_custom_development_min_hours: number;
+  revised_custom_development_max_hours: number;
+  hour_change_summary: string;
+  validation_fallback: boolean;
+  fallback_reason: string | null;
+}
+
+export interface RevisedProposal {
+  proposal_id: string;
+  original_proposal_id: string;
+  original_meeting_id: string;
+  follow_up_meeting_id: string;
+  client_name: string;
+  change_summary: string;
+  original_scope: string[];
+  added_requirements: string[];
+  modified_requirements: string[];
+  removed_requirements: string[];
+  out_of_scope_items: string[];
+  revised_estimates: RevisedEstimateSummary;
+  proposed_solution: string;
+  deliverables: string[];
+  assumptions: string[];
+  exclusions: string[];
+  open_questions: string[];
+  citations: SourceCitation[];
+  approval_status: ClientProposal["approval_status"];
+  requires_human_approval: true;
+  auto_send_enabled: false;
+  validation_fallback: boolean;
+  fallback_reason: string | null;
+  generated_at: string;
+}
+
+export interface FollowUpAnalysisResponse {
+  original_meeting_id: string;
+  original_proposal_id: string;
+  follow_up_meeting_id: string;
+  follow_up_transcript: string;
+  requirement_comparisons: RequirementComparisonItem[];
+  scope_changes: ScopeChangeItem[];
+  product_research: ProductResearchFinding[];
+  updated_estimates: RevisedEstimateSummary;
+  revised_proposal: RevisedProposal;
+  validation_fallback: boolean;
+  fallback_reason: string | null;
+}
+
+export interface FollowUpSampleCase {
+  id: string;
+  kind: "follow_up";
+  input: FollowUpMeetingInput;
+  evaluation_criteria: string;
+}
+
+export interface EvalCaseResult {
+  case_id: string;
+  success: boolean;
+  error: string | null;
+  provider: string;
+  model: string;
+  latency_ms: number | null;
+  token_usage?: {
+    prompt_tokens: number | null;
+    completion_tokens: number | null;
+    total_tokens: number | null;
+    estimated_cost_usd: number | null;
+    availability?: string;
+  };
+  scores: Record<string, number | boolean | null>;
+}
+
 export interface EvalTaskSummary {
   total_cases: number;
   executed_successfully: number;
@@ -360,4 +509,5 @@ export interface EvalRunReport {
   task_filter: string;
   claude_access_available: boolean;
   tasks: Record<string, EvalTaskSummary>;
+  cases?: Record<string, EvalCaseResult[]>;
 }

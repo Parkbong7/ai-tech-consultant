@@ -12,8 +12,8 @@ const NAV_ITEMS: NavItem[] = [
   { to: "/knowledge", label: "Knowledge Brain" },
   { to: "/inbox", label: "Inbox Agent" },
   { to: "/scope", label: "Meeting-to-Scope" },
-  { to: "/follow-up", label: "Follow-up Analysis", badge: "Stage 3" },
-  { to: "/evaluations", label: "Evaluations", badge: "Stage 3" },
+  { to: "/follow-up", label: "Follow-up Analysis" },
+  { to: "/evaluations", label: "Evaluations" },
 ];
 
 const PAGE_TITLES: Record<string, string> = {
