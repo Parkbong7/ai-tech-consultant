@@ -26,11 +26,15 @@ class Settings:
     ingestion_request_delay_seconds: float = float(
         os.getenv("INGESTION_REQUEST_DELAY_SECONDS", "0.5")
     )
+    ingestion_max_concurrency: int = int(os.getenv("INGESTION_MAX_CONCURRENCY", "3"))
     ingestion_batch_size: int = int(os.getenv("INGESTION_BATCH_SIZE", "5"))
+    ingestion_default_max_articles: int = int(os.getenv("INGESTION_DEFAULT_MAX_ARTICLES", "10"))
     ingestion_max_retries: int = int(os.getenv("INGESTION_MAX_RETRIES", "3"))
     ingestion_retry_base_delay_seconds: float = float(
         os.getenv("INGESTION_RETRY_BASE_DELAY_SECONDS", "0.5")
     )
+    max_images_per_article: int = int(os.getenv("MAX_IMAGES_PER_ARTICLE", "10"))
+    max_image_bytes: int = int(os.getenv("MAX_IMAGE_BYTES", str(5 * 1024 * 1024)))
 
     @property
     def raw_dir(self) -> Path:

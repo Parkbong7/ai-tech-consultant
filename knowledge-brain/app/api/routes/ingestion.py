@@ -1,6 +1,12 @@
 from fastapi import APIRouter, HTTPException
 
 from app.core.config import settings
+from app.ingestion.article_pipeline import (
+    ArticleScrapeConfig,
+    ArticleScrapeRequest,
+    ArticleScrapeResult,
+    ArticleScrapingPipeline,
+)
 from app.ingestion.checkpoint import CheckpointStore
 from app.ingestion.diff_detector import ArticleRegistry
 from app.ingestion.sitemap_discovery import (
@@ -31,6 +37,24 @@ async def discover_sitemap_urls(sitemap_url: str | None = None) -> DiscoveredUrl
         return await service.discover(sitemap_url, save_output=True)
     except SitemapDiscoveryError as exc:
         raise HTTPException(status_code=502, detail=str(exc)) from exc
+
+
+@router.post("/scrape", response_model=ArticleScrapeResult)
+async def scrape_discovered_articles(payload: ArticleScrapeRequest | None = None) -> ArticleScrapeResult:
+    request = payload or ArticleScrapeRequest()
+    config = ArticleScrapeConfig(
+        discovered_urls_path=settings.sync_dir / "discovered_urls.json",
+        max_articles=request.max_articles,
+        batch_size=request.batch_size or settings.ingestion_batch_size,
+        max_concurrency=request.max_concurrency or settings.ingestion_max_concurrency,
+        url_filter=request.url_filter,
+        download_images=request.download_images,
+    )
+    pipeline = ArticleScrapingPipeline(settings, config=config)
+    try:
+        return await pipeline.run(resume_run_id=request.resume_run_id)
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
 
 
 @router.post("/sync", response_model=IngestionRunResult)

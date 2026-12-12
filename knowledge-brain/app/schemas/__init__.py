@@ -1,6 +1,13 @@
-from app.schemas.article import ArticleVersionMetadata
+from app.schemas.article import (
+    ArticleHeading,
+    ArticleImageReference,
+    ArticleListBlock,
+    ArticleVersionMetadata,
+    ProcessedArticle,
+)
 from app.schemas.ingestion import (
     BatchCheckpoint,
+    DiscoveredUrlsDocument,
     IngestionRunResult,
     SitemapDiscoveryResult,
     SitemapEntry,
@@ -9,9 +16,14 @@ from app.schemas.ingestion import (
 )
 
 __all__ = [
+    "ArticleHeading",
+    "ArticleImageReference",
+    "ArticleListBlock",
     "ArticleVersionMetadata",
     "BatchCheckpoint",
+    "DiscoveredUrlsDocument",
     "IngestionRunResult",
+    "ProcessedArticle",
     "SitemapDiscoveryResult",
     "SitemapEntry",
     "SitemapVersionSnapshot",
