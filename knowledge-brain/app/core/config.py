@@ -43,6 +43,11 @@ class Settings:
     )
     ingestion_max_concurrency: int = int(os.getenv("INGESTION_MAX_CONCURRENCY", "3"))
     ingestion_batch_size: int = int(os.getenv("INGESTION_BATCH_SIZE", "5"))
+    full_ingestion_batch_size: int = int(os.getenv("FULL_INGESTION_BATCH_SIZE", "25"))
+    article_url_pattern: str = os.getenv(
+        "ARTICLE_URL_PATTERN",
+        r"^https?://[^/]+/support/solutions/articles/\d+(?:-[a-z0-9-]+)?/?$",
+    )
     ingestion_default_max_articles: int = int(os.getenv("INGESTION_DEFAULT_MAX_ARTICLES", "10"))
     ingestion_max_retries: int = int(os.getenv("INGESTION_MAX_RETRIES", "3"))
     ingestion_retry_base_delay_seconds: float = float(

@@ -19,7 +19,7 @@ pnpm-debug.log*
 .env
 .env.local
 .env.*.local
-
+!.env.example
 # Runtime Data & Persistence (keep directory structure and samples)
 data/raw/*
 !data/raw/.gitkeep
