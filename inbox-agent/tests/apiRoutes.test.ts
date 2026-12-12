@@ -395,4 +395,17 @@ describe("Inbox Agent REST API", () => {
     });
     assert.equal(llmFailRes.status, 502);
   });
+
+  it("serves the 55 sample emails on GET /api/inbox/samples", async () => {
+    const base = await startTestServer(buildDeps());
+    const res = await fetch(`${base}/api/inbox/samples`);
+    assert.equal(res.status, 200);
+    const body = (await res.json()) as { total: number; emails: Array<{ id: string }> };
+    assert.ok(body.total >= 55);
+    assert.equal(body.emails.length, body.total);
+    assert.equal(body.emails[0].id, "email-001");
+
+    const badMethod = await fetch(`${base}/api/inbox/samples`, { method: "POST" });
+    assert.equal(badMethod.status, 405);
+  });
 });

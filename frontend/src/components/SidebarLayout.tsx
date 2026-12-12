@@ -10,8 +10,8 @@ interface NavItem {
 const NAV_ITEMS: NavItem[] = [
   { to: "/", label: "Dashboard" },
   { to: "/knowledge", label: "Knowledge Brain" },
-  { to: "/inbox", label: "Inbox Agent", badge: "Stage 2" },
-  { to: "/scope", label: "Meeting-to-Scope", badge: "Stage 2" },
+  { to: "/inbox", label: "Inbox Agent" },
+  { to: "/scope", label: "Meeting-to-Scope" },
   { to: "/follow-up", label: "Follow-up Analysis", badge: "Stage 3" },
   { to: "/evaluations", label: "Evaluations", badge: "Stage 3" },
 ];

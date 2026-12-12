@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import http from "node:http";
 
 import {
@@ -61,6 +62,7 @@ export interface InboxAgentDependencies {
     recordFeedback(input: FeedbackSubmissionInput): FeedbackRecord;
     getStats(): FeedbackStatsResponse;
   };
+  sampleEmailsProvider?: () => unknown[];
   maxBodyBytes?: number;
 }
 
@@ -200,7 +202,19 @@ function handleRouteError(res: http.ServerResponse, err: unknown): void {
   sendJson(res, 500, { detail: "Internal server error." });
 }
 
-export function createDefaultDependencies(): InboxAgentDependencies {
+export function loadDefaultSampleEmails(): unknown[] {
+  if (!fs.existsSync(env.sampleEmailsFile)) {
+    throw new HttpRequestError(404, "Sample emails dataset is not available.");
+  }
+  const raw = fs.readFileSync(env.sampleEmailsFile, "utf-8");
+  const parsed = JSON.parse(raw) as unknown;
+  if (!Array.isArray(parsed)) {
+    throw new HttpRequestError(500, "Sample emails dataset has invalid format.");
+  }
+  return parsed;
+}
+
+function createDefaultDependencies(): InboxAgentDependencies {
   const knowledgeClient = new KnowledgeBrainClient({
     baseUrl: env.knowledgeBrainApiUrl,
     timeoutMs: 30_000,
@@ -227,6 +241,7 @@ export function createDefaultDependencies(): InboxAgentDependencies {
       },
     },
     feedbackService: new FeedbackService(env.inboxFeedbackFile),
+    sampleEmailsProvider: loadDefaultSampleEmails,
     maxBodyBytes: DEFAULT_MAX_BODY_BYTES,
   };
 }
@@ -247,6 +262,7 @@ export function createInboxRouter(
     triageService: overrides.triageService ?? defaults!.triageService,
     draftService: overrides.draftService ?? defaults!.draftService,
     feedbackService: overrides.feedbackService ?? defaults!.feedbackService,
+    sampleEmailsProvider: overrides.sampleEmailsProvider ?? defaults?.sampleEmailsProvider ?? loadDefaultSampleEmails,
     maxBodyBytes: overrides.maxBodyBytes ?? DEFAULT_MAX_BODY_BYTES,
   };
 
@@ -348,6 +364,16 @@ export function createInboxRouter(
           return;
         }
         sendJson(res, 200, deps.feedbackService!.getStats());
+        return;
+      }
+
+      if (pathname === "/api/inbox/samples") {
+        if (method !== "GET") {
+          sendJson(res, 405, { detail: "Method not allowed." });
+          return;
+        }
+        const emails = deps.sampleEmailsProvider!();
+        sendJson(res, 200, { total: emails.length, emails });
         return;
       }
 

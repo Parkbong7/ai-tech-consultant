@@ -6,8 +6,33 @@ import react from "@vitejs/plugin-react";
 
 function evalResultsPlugin(): Plugin {
   const resultsDir = path.resolve(__dirname, "../tests/evals/results");
+  const sampleMeetingFile = path.resolve(
+    __dirname,
+    "../data/samples/meetings/sample_discovery_meeting.json",
+  );
 
   const handler = (req: IncomingMessage, res: ServerResponse, next: () => void) => {
+    if (req.url === "/__samples/meeting" && req.method === "GET") {
+      try {
+        if (!fs.existsSync(sampleMeetingFile)) {
+          res.writeHead(404, { "Content-Type": "application/json" });
+          res.end(JSON.stringify({ detail: "Sample meeting file not found." }));
+          return;
+        }
+        const raw = fs.readFileSync(sampleMeetingFile, "utf-8");
+        res.writeHead(200, { "Content-Type": "application/json" });
+        res.end(JSON.stringify({ meetings: JSON.parse(raw) }));
+      } catch (error) {
+        res.writeHead(500, { "Content-Type": "application/json" });
+        res.end(
+          JSON.stringify({
+            detail: error instanceof Error ? error.message : "Failed to read sample meeting.",
+          }),
+        );
+      }
+      return;
+    }
+
     if (req.url !== "/__evals/summary" || req.method !== "GET") {
       next();
       return;

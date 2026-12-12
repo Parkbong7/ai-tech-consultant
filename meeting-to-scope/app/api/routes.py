@@ -14,6 +14,7 @@ from app.models.scope import (
     FollowUpMeetingInput,
     GenerateProposalResponse,
     MeetingTranscriptInput,
+    ProposalListResponse,
     RequirementAnalysisResult,
 )
 from app.orchestrator import FollowUpOrchestrator, ScopeOrchestrator
@@ -149,3 +150,9 @@ async def analyze_follow_up(payload: FollowUpMeetingInput) -> FollowUpAnalysisRe
             exc,
             default_llm_detail="LLM provider failed during follow-up analysis.",
         )
+
+
+@router.get("/api/scope/proposals", response_model=ProposalListResponse)
+async def list_saved_proposals() -> ProposalListResponse:
+    summaries = get_proposal_store().list_summaries()
+    return ProposalListResponse(total=len(summaries), proposals=summaries)

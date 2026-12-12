@@ -1,23 +1,31 @@
+const VITE_ENV: Record<string, string | undefined> =
+  (import.meta as { env?: Record<string, string | undefined> }).env ?? {};
+
 export const API_URLS = {
   knowledgeBrain: (
-    import.meta.env.VITE_KNOWLEDGE_BRAIN_API_URL ?? "http://localhost:8001"
+    VITE_ENV.VITE_KNOWLEDGE_BRAIN_API_URL ?? "http://localhost:8001"
   ).replace(/\/+$/, ""),
   inboxAgent: (
-    import.meta.env.VITE_INBOX_AGENT_API_URL ?? "http://localhost:8002"
+    VITE_ENV.VITE_INBOX_AGENT_API_URL ?? "http://localhost:8002"
   ).replace(/\/+$/, ""),
   meetingToScope: (
-    import.meta.env.VITE_MEETING_TO_SCOPE_API_URL ?? "http://localhost:8003"
+    VITE_ENV.VITE_MEETING_TO_SCOPE_API_URL ?? "http://localhost:8003"
   ).replace(/\/+$/, ""),
 };
 
 export class ApiClientError extends Error {
+  readonly statusCode?: number;
+  readonly isNetworkError: boolean;
+
   constructor(
     message: string,
-    public readonly statusCode?: number,
-    public readonly isNetworkError: boolean = false,
+    statusCode?: number,
+    isNetworkError: boolean = false,
   ) {
     super(message);
     this.name = "ApiClientError";
+    this.statusCode = statusCode;
+    this.isNetworkError = isNetworkError;
   }
 }
 
@@ -33,7 +41,7 @@ export async function apiRequest<T>(
 ): Promise<T> {
   const { method = "GET", body, timeoutMs = 45_000 } = options;
   const controller = new AbortController();
-  const timer = window.setTimeout(() => controller.abort(), timeoutMs);
+  const timer = globalThis.setTimeout(() => controller.abort(), timeoutMs);
 
   try {
     const response = await fetch(url, {
@@ -74,6 +82,6 @@ export async function apiRequest<T>(
       true,
     );
   } finally {
-    window.clearTimeout(timer);
+    globalThis.clearTimeout(timer);
   }
 }

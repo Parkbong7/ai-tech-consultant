@@ -464,12 +464,77 @@ a:hover {
   }
 }
 
-/* Knowledge Chat Layout */
+/* Knowledge Chat & Split Workspace Layouts */
 .kb-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 360px;
   gap: 1.25rem;
   align-items: start;
+}
+
+.split-pane {
+  display: grid;
+  grid-template-columns: 380px minmax(0, 1fr);
+  gap: 1.25rem;
+  align-items: start;
+}
+
+.list-scroll {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  max-height: 680px;
+  overflow-y: auto;
+}
+
+.email-list-item {
+  width: 100%;
+  text-align: left;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 0.7rem 0.85rem;
+  color: var(--text-primary);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 0.32rem;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.email-list-item:hover {
+  background: var(--bg-hover);
+  border-color: var(--border-strong);
+}
+
+.email-list-item.selected {
+  background: var(--accent-violet-soft);
+  border-color: rgba(139, 92, 246, 0.5);
+}
+
+.tab-row {
+  display: flex;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--border-subtle);
+  padding-bottom: 0.75rem;
+}
+
+.tab-btn {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+  padding: 0.4rem 0.75rem;
+  border-radius: var(--radius-md);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tab-btn.active {
+  background: var(--accent-violet-soft);
+  border-color: rgba(139, 92, 246, 0.45);
+  color: var(--accent-violet-text);
 }
 
 .chat-feed {
@@ -518,10 +583,12 @@ a:hover {
 @media (max-width: 1024px) {
   .grid-4,
   .grid-3,
-  .kb-layout {
+  .kb-layout,
+  .split-pane {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .kb-layout {
+  .kb-layout,
+  .split-pane {
     grid-template-columns: 1fr;
   }
 }

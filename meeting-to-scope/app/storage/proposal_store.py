@@ -2,7 +2,7 @@ import json
 from pathlib import Path
 import re
 
-from app.models.scope import GenerateProposalResponse
+from app.models.scope import GenerateProposalResponse, SavedProposalSummary
 
 _SAFE_PROPOSAL_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,80}$")
 
@@ -62,3 +62,34 @@ class ProposalStore:
                 f"Original proposal '{original_proposal_id}' belongs to meeting '{stored.meeting_id}', not '{original_meeting_id}'."
             )
         return stored
+
+    def list_summaries(self) -> list[SavedProposalSummary]:
+        """List lightweight summaries of all persisted proposals sorted newest-first."""
+        if not self.base_dir.exists():
+            return []
+        summaries: list[SavedProposalSummary] = []
+        for json_file in sorted(self.base_dir.glob("*.json")):
+            if not json_file.is_file():
+                continue
+            try:
+                raw = json.loads(json_file.read_text(encoding="utf-8"))
+                record = GenerateProposalResponse.model_validate(raw)
+                p = record.proposal
+                summaries.append(
+                    SavedProposalSummary(
+                        proposal_id=p.proposal_id,
+                        meeting_id=record.meeting_id,
+                        client_name=p.client_name,
+                        meeting_title=record.extracted_requirements.meeting_title,
+                        project_overview=p.project_overview,
+                        requirements_count=len(record.extracted_requirements.requirements),
+                        total_min_hours=p.total_min_hours,
+                        total_max_hours=p.total_max_hours,
+                        approval_status=p.approval_status,
+                        generated_at=p.generated_at,
+                    )
+                )
+            except Exception:  # noqa: BLE001
+                continue
+        summaries.sort(key=lambda item: item.generated_at, reverse=True)
+        return summaries

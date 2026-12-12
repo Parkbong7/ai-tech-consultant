@@ -11,6 +11,7 @@ export interface InboxAgentEnv {
   geminiApiKey: string;
   geminiModel: string;
   inboxFeedbackFile: string;
+  sampleEmailsFile: string;
 }
 
 const VALID_PROVIDERS = new Set<LLMProviderName>(["mock", "gemini", "claude"]);
@@ -74,6 +75,20 @@ function resolveDefaultFeedbackFile(): string {
   return path.resolve(currentDir, "..", "..", "..", "data", "sync", "inbox_feedback.json");
 }
 
+function resolveDefaultSampleEmailsFile(): string {
+  const currentDir = path.dirname(fileURLToPath(import.meta.url));
+  return path.resolve(
+    currentDir,
+    "..",
+    "..",
+    "..",
+    "data",
+    "samples",
+    "emails",
+    "sample_emails.json",
+  );
+}
+
 export function loadEnv(
   sourceEnv: Record<string, string | undefined> = process.env,
   options: { loadRootDotEnv?: boolean } = {},
@@ -106,6 +121,8 @@ export function loadEnv(
     geminiModel: (sourceEnv.GEMINI_MODEL ?? DEFAULT_GEMINI_MODEL).trim() || DEFAULT_GEMINI_MODEL,
     inboxFeedbackFile:
       (sourceEnv.INBOX_FEEDBACK_FILE ?? "").trim() || resolveDefaultFeedbackFile(),
+    sampleEmailsFile:
+      (sourceEnv.INBOX_SAMPLE_EMAILS_FILE ?? "").trim() || resolveDefaultSampleEmailsFile(),
   };
 }
 

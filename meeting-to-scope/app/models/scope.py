@@ -336,3 +336,27 @@ class FollowUpAnalysisResponse(BaseModel):
     revised_proposal: RevisedProposal
     validation_fallback: bool = False
     fallback_reason: str | None = None
+
+
+class SavedProposalSummary(BaseModel):
+    """Lightweight summary of a persisted proposal in ProposalStore."""
+
+    proposal_id: str
+    meeting_id: str
+    client_name: str
+    meeting_title: str
+    project_overview: str
+    requirements_count: int
+    total_min_hours: float
+    total_max_hours: float
+    approval_status: ApprovalStatus
+    requires_human_approval: Literal[True] = True
+    auto_send_enabled: Literal[False] = False
+    generated_at: datetime
+
+
+class ProposalListResponse(BaseModel):
+    """Read-only listing response returned by GET /api/scope/proposals."""
+
+    total: int
+    proposals: list[SavedProposalSummary] = Field(default_factory=list)

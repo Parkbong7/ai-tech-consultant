@@ -116,3 +116,67 @@ def test_analyze_requirements_endpoint(monkeypatch: pytest.MonkeyPatch) -> None:
     )
     cfg_res = client.post("/api/scope/analyze-requirements", json=payload)
     assert cfg_res.status_code == 503
+
+
+def test_list_saved_proposals_endpoint(monkeypatch: pytest.MonkeyPatch, tmp_path) -> None:
+    from datetime import datetime, timezone
+    from app.models.scope import (
+        ClientProposal,
+        ExtractedRequirement,
+        GenerateProposalResponse,
+        RequirementAnalysisResult,
+    )
+    from app.storage.proposal_store import ProposalStore
+
+    store = ProposalStore(tmp_path / "saved_proposals")
+    monkeypatch.setattr("app.api.routes.get_proposal_store", lambda: store)
+    client = TestClient(app)
+
+    # Empty store returns total=0 cleanly
+    empty_res = client.get("/api/scope/proposals")
+    assert empty_res.status_code == 200
+    assert empty_res.json() == {"total": 0, "proposals": []}
+
+    sample = GenerateProposalResponse(
+        meeting_id="mtg-list-1",
+        original_transcript="Need 301 redirects.",
+        extracted_requirements=RequirementAnalysisResult(
+            meeting_id="mtg-list-1",
+            client_name="Test Co",
+            meeting_title="Discovery",
+            original_transcript="Need 301 redirects.",
+            summary="Summary",
+            requirements=[
+                ExtractedRequirement(
+                    requirement_id="REQ-001",
+                    title="301 Redirects",
+                    description="Redirect rules",
+                    priority="must_have",
+                )
+            ],
+            provider="mock",
+            model="mock-v1",
+            analyzed_at=datetime.now(timezone.utc),
+        ),
+        proposal=ClientProposal(
+            proposal_id="PROP-LIST-001",
+            meeting_id="mtg-list-1",
+            client_name="Test Co",
+            project_overview="Overview",
+            proposed_solution="Solution",
+            estimated_development_effort="2 to 4 hours",
+            total_min_hours=2.0,
+            total_max_hours=4.0,
+            generated_at=datetime.now(timezone.utc),
+        ),
+    )
+    store.save(sample)
+
+    pop_res = client.get("/api/scope/proposals")
+    assert pop_res.status_code == 200
+    data = pop_res.json()
+    assert data["total"] == 1
+    assert data["proposals"][0]["proposal_id"] == "PROP-LIST-001"
+    assert data["proposals"][0]["requirements_count"] == 1
+    assert data["proposals"][0]["approval_status"] == "pending_human_approval"
+    assert data["proposals"][0]["auto_send_enabled"] is False
