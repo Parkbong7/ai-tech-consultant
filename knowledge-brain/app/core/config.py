@@ -13,6 +13,19 @@ class Settings:
     embedding_provider: str = os.getenv("EMBEDDING_PROVIDER", "sentence-transformers")
     embedding_model_name: str = os.getenv("EMBEDDING_MODEL_NAME", "all-MiniLM-L6-v2")
     anthropic_api_key: str = os.getenv("ANTHROPIC_API_KEY", "")
+    default_sitemap_url: str = os.getenv(
+        "KNOWLEDGE_BRAIN_SITEMAP_URL",
+        "https://support.brilliantdirectories.com/support/sitemap.xml",
+    )
+    crawler_user_agent: str = os.getenv(
+        "KNOWLEDGE_BRAIN_USER_AGENT",
+        "AITechConsultantBot/0.1 (+https://example.local/bot)",
+    )
+    respect_robots_txt: bool = os.getenv("KNOWLEDGE_BRAIN_RESPECT_ROBOTS", "true").lower() == "true"
+    ingestion_timeout_seconds: float = float(os.getenv("INGESTION_TIMEOUT_SECONDS", "15.0"))
+    ingestion_request_delay_seconds: float = float(
+        os.getenv("INGESTION_REQUEST_DELAY_SECONDS", "0.5")
+    )
     ingestion_batch_size: int = int(os.getenv("INGESTION_BATCH_SIZE", "5"))
     ingestion_max_retries: int = int(os.getenv("INGESTION_MAX_RETRIES", "3"))
     ingestion_retry_base_delay_seconds: float = float(

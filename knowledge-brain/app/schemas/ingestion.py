@@ -6,6 +6,20 @@ from pydantic import BaseModel, Field
 class SitemapEntry(BaseModel):
     url: str
     lastmod: datetime | None = None
+    changefreq: str | None = None
+    priority: float | None = None
+    source_sitemap: str | None = None
+
+
+class DiscoveredUrlsDocument(BaseModel):
+    root_sitemap_url: str
+    discovered_at: datetime
+    user_agent: str
+    total_urls: int
+    disallowed_count: int = 0
+    child_sitemaps: list[str] = Field(default_factory=list)
+    disallowed_urls: list[str] = Field(default_factory=list)
+    urls: list[SitemapEntry] = Field(default_factory=list)
 
 
 class SitemapVersionSnapshot(BaseModel):

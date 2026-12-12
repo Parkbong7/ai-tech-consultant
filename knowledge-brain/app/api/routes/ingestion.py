@@ -3,17 +3,34 @@ from fastapi import APIRouter, HTTPException
 from app.core.config import settings
 from app.ingestion.checkpoint import CheckpointStore
 from app.ingestion.diff_detector import ArticleRegistry
+from app.ingestion.sitemap_discovery import (
+    SitemapDiscoveryConfig,
+    SitemapDiscoveryError,
+    SitemapDiscoveryService,
+)
 from app.ingestion.sitemap_tracker import SitemapTracker
 from app.ingestion.sync_pipeline import IngestionPipeline
 from app.schemas.article import ArticleVersionMetadata
 from app.schemas.ingestion import (
     BatchCheckpoint,
+    DiscoveredUrlsDocument,
     IngestionRunResult,
     SitemapVersionSnapshot,
     SyncRequest,
 )
 
 router = APIRouter(prefix="/api/v1/ingestion", tags=["ingestion"])
+
+
+@router.post("/discover", response_model=DiscoveredUrlsDocument)
+async def discover_sitemap_urls(sitemap_url: str | None = None) -> DiscoveredUrlsDocument:
+    service = SitemapDiscoveryService(
+        SitemapDiscoveryConfig(output_path=settings.sync_dir / "discovered_urls.json")
+    )
+    try:
+        return await service.discover(sitemap_url, save_output=True)
+    except SitemapDiscoveryError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
 
 
 @router.post("/sync", response_model=IngestionRunResult)

@@ -3,11 +3,16 @@ import json
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import unquote, urljoin, urlparse
-import xml.etree.ElementTree as ET
 
 import httpx
 
 from app.ingestion.retry import RetryConfig, retry_async
+from app.ingestion.sitemap_discovery import (
+    _extract_child_text,
+    _parse_datetime,
+    _strip_ns,
+    safe_parse_xml,
+)
 from app.schemas.ingestion import (
     SitemapDiscoveryResult,
     SitemapEntry,
@@ -17,23 +22,6 @@ from app.schemas.ingestion import (
 
 def _utc_now() -> datetime:
     return datetime.now(timezone.utc)
-
-
-def _strip_ns(tag: str) -> str:
-    return tag.split("}", 1)[-1] if "}" in tag else tag
-
-
-def _parse_datetime(raw: str | None) -> datetime | None:
-    if not raw:
-        return None
-    normalized = raw.strip()
-    if normalized.endswith("Z"):
-        normalized = normalized[:-1] + "+00:00"
-    try:
-        dt = datetime.fromisoformat(normalized)
-        return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
-    except ValueError:
-        return None
 
 
 def _is_http_url(source: str) -> bool:
@@ -96,31 +84,35 @@ class SitemapTracker:
         visited.add(canonical)
 
         xml_text = await self._fetch_xml(canonical)
-        root = ET.fromstring(xml_text)
-        root_name = _strip_ns(root.tag)
+        root = safe_parse_xml(xml_text)
+        root_name = _strip_ns(getattr(root, "tag", ""))
 
         entries: list[SitemapEntry] = []
         if root_name == "sitemapindex":
             for child in root:
-                if _strip_ns(child.tag) != "sitemap":
+                tag = getattr(child, "tag", None)
+                if not isinstance(tag, str) or _strip_ns(tag) != "sitemap":
                     continue
-                loc_el = next((c for c in child if _strip_ns(c.tag) == "loc"), None)
-                if loc_el is not None and loc_el.text:
-                    child_source = _resolve_loc(loc_el.text.strip(), canonical)
+                loc = _extract_child_text(child, "loc")
+                if loc:
+                    child_source = _resolve_loc(loc, canonical)
                     entries.extend(await self._collect_entries(child_source, visited))
         elif root_name == "urlset":
             for child in root:
-                if _strip_ns(child.tag) != "url":
+                tag = getattr(child, "tag", None)
+                if not isinstance(tag, str) or _strip_ns(tag) != "url":
                     continue
-                loc_el = next((c for c in child if _strip_ns(c.tag) == "loc"), None)
-                if loc_el is None or not loc_el.text:
+                loc = _extract_child_text(child, "loc")
+                if not loc:
                     continue
-                lastmod_el = next((c for c in child if _strip_ns(c.tag) == "lastmod"), None)
-                resolved_url = _resolve_loc(loc_el.text.strip(), canonical)
+                resolved_url = _resolve_loc(loc, canonical)
                 entries.append(
                     SitemapEntry(
                         url=resolved_url,
-                        lastmod=_parse_datetime(lastmod_el.text if lastmod_el is not None else None),
+                        lastmod=_parse_datetime(_extract_child_text(child, "lastmod")),
+                        changefreq=_extract_child_text(child, "changefreq"),
+                        priority=None,
+                        source_sitemap=canonical,
                     )
                 )
         else:

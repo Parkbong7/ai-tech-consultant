@@ -12,7 +12,7 @@ T = TypeVar("T")
 class RetryConfig:
     max_attempts: int = 3
     base_delay_seconds: float = 0.5
-    max_delay_seconds: float = 5.0
+    max_delay_seconds: float = 10.0
 
 
 def default_is_retryable(exc: Exception) -> bool:
@@ -23,13 +23,27 @@ def default_is_retryable(exc: Exception) -> bool:
     return False
 
 
+def _compute_delay(exc: Exception, attempt: int, cfg: RetryConfig) -> float:
+    exponential = min(cfg.base_delay_seconds * (2 ** (attempt - 1)), cfg.max_delay_seconds)
+    if isinstance(exc, httpx.HTTPStatusError):
+        retry_after = exc.response.headers.get("Retry-After")
+        if retry_after:
+            try:
+                parsed = float(retry_after)
+                if parsed >= 0:
+                    return min(max(parsed, exponential), cfg.max_delay_seconds)
+            except ValueError:
+                pass
+    return exponential
+
+
 async def retry_async(
     operation: Callable[[], Awaitable[T]],
     *,
     config: RetryConfig | None = None,
     is_retryable: Callable[[Exception], bool] = default_is_retryable,
 ) -> T:
-    """Execute an async operation with exponential backoff for transient errors."""
+    """Execute an async operation with exponential backoff and Retry-After support."""
     cfg = config or RetryConfig()
     if cfg.max_attempts < 1:
         raise ValueError("max_attempts must be at least 1")
@@ -42,7 +56,7 @@ async def retry_async(
             last_error = exc
             if attempt >= cfg.max_attempts or not is_retryable(exc):
                 raise
-            delay = min(cfg.base_delay_seconds * (2 ** (attempt - 1)), cfg.max_delay_seconds)
+            delay = _compute_delay(exc, attempt, cfg)
             if delay > 0:
                 await asyncio.sleep(delay)
 
