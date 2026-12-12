@@ -77,6 +77,14 @@ class ChromaVectorStore:
     def count(self) -> int:
         return int(self._collection.count())
 
+    def distinct_article_count(self) -> int:
+        if self.count() == 0:
+            return 0
+        raw = self._collection.get(include=["metadatas"])
+        metadatas = raw.get("metadatas") or []
+        article_ids = {str(meta["article_id"]) for meta in metadatas if meta and "article_id" in meta}
+        return len(article_ids)
+
     def upsert_chunks(
         self,
         chunks: list[ArticleChunk],

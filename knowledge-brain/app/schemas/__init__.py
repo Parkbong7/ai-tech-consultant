@@ -5,6 +5,16 @@ from app.schemas.article import (
     ArticleVersionMetadata,
     ProcessedArticle,
 )
+from app.schemas.chat import (
+    AskRequest,
+    AskResponse,
+    FeedbackRecord,
+    FeedbackSubmissionRequest,
+    KnowledgeHealthResponse,
+    KnowledgeStatsResponse,
+    SourceCitation,
+    VectorStoreStatus,
+)
 from app.schemas.ingestion import (
     BatchCheckpoint,
     DiscoveredUrlsDocument,
@@ -32,12 +42,18 @@ __all__ = [
     "ArticleImageReference",
     "ArticleListBlock",
     "ArticleVersionMetadata",
+    "AskRequest",
+    "AskResponse",
     "BatchCheckpoint",
     "ChunkImageMetadata",
     "ChunkingSummary",
     "DiscoveredUrlsDocument",
+    "FeedbackRecord",
+    "FeedbackSubmissionRequest",
     "IndexingResult",
     "IngestionRunResult",
+    "KnowledgeHealthResponse",
+    "KnowledgeStatsResponse",
     "ProcessedArticle",
     "RetrievedChunk",
     "SearchRequest",
@@ -45,5 +61,7 @@ __all__ = [
     "SitemapDiscoveryResult",
     "SitemapEntry",
     "SitemapVersionSnapshot",
+    "SourceCitation",
     "SyncRequest",
+    "VectorStoreStatus",
 ]

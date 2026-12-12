@@ -1,18 +1,31 @@
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
+from dotenv import load_dotenv
+
 _REPO_ROOT = Path(__file__).resolve().parents[3]
+load_dotenv(_REPO_ROOT / ".env")
+load_dotenv(Path(__file__).resolve().parents[2] / ".env")
 
 
 @dataclass(frozen=True)
 class Settings:
     port: int = int(os.getenv("KNOWLEDGE_BRAIN_PORT", "8001"))
     data_dir: Path = Path(os.getenv("KNOWLEDGE_BRAIN_DATA_DIR", str(_REPO_ROOT / "data"))).resolve()
-    llm_provider: str = os.getenv("LLM_PROVIDER", "mock")
+    llm_provider: str = os.getenv("LLM_PROVIDER", "gemini")
+    gemini_api_key: str = field(
+        default_factory=lambda: os.getenv("GEMINI_API_KEY", "") or os.getenv("GOOGLE_API_KEY", ""),
+        repr=False,
+    )
+    gemini_model: str = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
     embedding_provider: str = os.getenv("EMBEDDING_PROVIDER", "sentence-transformers")
     embedding_model_name: str = os.getenv("EMBEDDING_MODEL_NAME", "all-MiniLM-L6-v2")
-    anthropic_api_key: str = os.getenv("ANTHROPIC_API_KEY", "")
+    anthropic_api_key: str = field(
+        default_factory=lambda: os.getenv("ANTHROPIC_API_KEY", ""),
+        repr=False,
+    )
+    rag_min_relevance_score: float = float(os.getenv("RAG_MIN_RELEVANCE_SCORE", "0.25"))
     default_sitemap_url: str = os.getenv(
         "KNOWLEDGE_BRAIN_SITEMAP_URL",
         "https://support.brilliantdirectories.com/support/sitemap.xml",
@@ -64,6 +77,10 @@ class Settings:
     @property
     def sync_dir(self) -> Path:
         return self.data_dir / "sync"
+
+    @property
+    def feedback_file(self) -> Path:
+        return self.sync_dir / "feedback.json"
 
     @property
     def default_sample_sitemap(self) -> Path:
