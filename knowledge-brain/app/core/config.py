@@ -35,6 +35,11 @@ class Settings:
     )
     max_images_per_article: int = int(os.getenv("MAX_IMAGES_PER_ARTICLE", "10"))
     max_image_bytes: int = int(os.getenv("MAX_IMAGE_BYTES", str(5 * 1024 * 1024)))
+    chunk_size: int = int(os.getenv("CHUNK_SIZE", "800"))
+    chunk_overlap: int = int(os.getenv("CHUNK_OVERLAP", "150"))
+    embedding_batch_size: int = int(os.getenv("EMBEDDING_BATCH_SIZE", "16"))
+    chroma_collection_name: str = os.getenv("CHROMA_COLLECTION_NAME", "knowledge_chunks")
+    retrieval_default_top_k: int = int(os.getenv("RETRIEVAL_DEFAULT_TOP_K", "5"))
 
     @property
     def raw_dir(self) -> Path:
@@ -43,6 +48,10 @@ class Settings:
     @property
     def processed_dir(self) -> Path:
         return self.data_dir / "processed"
+
+    @property
+    def chunks_dir(self) -> Path:
+        return self.processed_dir / "chunks"
 
     @property
     def images_dir(self) -> Path:
