@@ -107,7 +107,7 @@ class _StubGeminiProvider:
 
     @property
     def model_name(self) -> str:
-        return "gemini-2.5-flash"
+        return "gemini-3.5-flash-lite"
 
     async def generate(self, prompt: str, *, system_prompt: str | None = None) -> str:
         self.prompts_seen.append(prompt)
@@ -135,7 +135,7 @@ def test_grounded_ask_and_citation_correctness(tmp_path: Path, monkeypatch: pyte
     assert body["grounded"] is True
     assert body["insufficient_evidence"] is False
     assert body["provider"] == "gemini"
-    assert body["model"] == "gemini-2.5-flash"
+    assert body["model"] == "gemini-3.5-flash-lite"
     assert "Additional CSS" in body["answer"]
     assert len(body["citations"]) >= 1
 
@@ -304,10 +304,16 @@ def test_search_health_stats_and_feedback_persistence(
 
 
 def test_replaceable_llm_providers_and_secret_safety() -> None:
-    gemini = get_llm_provider(Settings(llm_provider="gemini", gemini_api_key="super-secret-key-123"))
-    assert isinstance(gemini, GeminiLLMProvider)
-    assert gemini.provider_name == "gemini"
-    assert "super-secret-key-123" not in repr(gemini)
+    default_gemini = get_llm_provider(Settings(llm_provider="gemini", gemini_api_key="super-secret-key-123"))
+    assert isinstance(default_gemini, GeminiLLMProvider)
+    assert default_gemini.provider_name == "gemini"
+    assert default_gemini.model_name == "gemini-3.5-flash-lite"
+    assert "super-secret-key-123" not in repr(default_gemini)
+
+    custom_gemini = get_llm_provider(
+        Settings(llm_provider="gemini", gemini_api_key="x", gemini_model="gemini-custom-test")
+    )
+    assert custom_gemini.model_name == "gemini-custom-test"
 
     claude = get_llm_provider(Settings(llm_provider="claude", anthropic_api_key=""))
     assert isinstance(claude, ClaudeLLMProvider)
@@ -316,3 +322,25 @@ def test_replaceable_llm_providers_and_secret_safety() -> None:
     mock = get_llm_provider(Settings(llm_provider="mock"))
     assert isinstance(mock, MockLLMProvider)
     assert mock.provider_name == "mock"
+
+
+def test_insufficient_evidence_reports_configured_gemini_model(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    empty_settings = Settings(
+        data_dir=tmp_path / "empty_data",
+        llm_provider="gemini",
+        gemini_model="gemini-3.5-flash-lite",
+        embedding_provider="mock",
+        chroma_collection_name="empty_kb_model_check",
+    )
+    monkeypatch.setattr("app.api.routes.knowledge.settings", empty_settings)
+
+    client = TestClient(app)
+    res = client.post("/api/knowledge/ask", json={"question": "Unrelated topic?"})
+    assert res.status_code == 200
+    body = res.json()
+    assert body["insufficient_evidence"] is True
+    assert body["provider"] == "gemini"
+    assert body["model"] == "gemini-3.5-flash-lite"

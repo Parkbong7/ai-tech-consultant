@@ -8,17 +8,19 @@ _REPO_ROOT = Path(__file__).resolve().parents[3]
 load_dotenv(_REPO_ROOT / ".env")
 load_dotenv(Path(__file__).resolve().parents[2] / ".env")
 
+DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite"
+
 
 @dataclass(frozen=True)
 class Settings:
     port: int = int(os.getenv("KNOWLEDGE_BRAIN_PORT", "8001"))
     data_dir: Path = Path(os.getenv("KNOWLEDGE_BRAIN_DATA_DIR", str(_REPO_ROOT / "data"))).resolve()
-    llm_provider: str = os.getenv("LLM_PROVIDER", "gemini")
+    llm_provider: str = field(default_factory=lambda: os.getenv("LLM_PROVIDER", "gemini"))
     gemini_api_key: str = field(
         default_factory=lambda: os.getenv("GEMINI_API_KEY", "") or os.getenv("GOOGLE_API_KEY", ""),
         repr=False,
     )
-    gemini_model: str = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
+    gemini_model: str = field(default_factory=lambda: os.getenv("GEMINI_MODEL", DEFAULT_GEMINI_MODEL))
     embedding_provider: str = os.getenv("EMBEDDING_PROVIDER", "sentence-transformers")
     embedding_model_name: str = os.getenv("EMBEDDING_MODEL_NAME", "all-MiniLM-L6-v2")
     anthropic_api_key: str = field(

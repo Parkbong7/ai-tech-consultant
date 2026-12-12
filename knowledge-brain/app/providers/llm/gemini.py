@@ -1,10 +1,11 @@
+from app.core.config import DEFAULT_GEMINI_MODEL
 from app.providers.llm.base import LLMProviderError
 
 
 class GeminiLLMProvider:
     """Google Gemini adapter using google-genai with credentials loaded from environment."""
 
-    def __init__(self, api_key: str, *, model_name: str = "gemini-2.5-flash") -> None:
+    def __init__(self, api_key: str, *, model_name: str = DEFAULT_GEMINI_MODEL) -> None:
         self._api_key = api_key
         self._model_name = model_name
 
