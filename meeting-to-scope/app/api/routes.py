@@ -6,9 +6,15 @@ from app.agents.requirement_analyst import RequirementAnalystAgent
 from app.clients.knowledge_brain_client import (
     KnowledgeBrainClient,
     KnowledgeBrainError,
+    KnowledgeBrainTimeoutError,
 )
 from app.core.config import settings
-from app.models.scope import MeetingTranscriptInput, RequirementAnalysisResult
+from app.models.scope import (
+    GenerateProposalResponse,
+    MeetingTranscriptInput,
+    RequirementAnalysisResult,
+)
+from app.orchestrator import ScopeOrchestrator
 from app.providers.base import (
     LLMConfigurationError,
     LLMProviderError,
@@ -29,6 +35,13 @@ def get_knowledge_client() -> KnowledgeBrainClient:
 
 def get_requirement_analyst() -> RequirementAnalystAgent:
     return RequirementAnalystAgent(llm_provider=get_llm_provider(settings))
+
+
+def get_scope_orchestrator() -> ScopeOrchestrator:
+    return ScopeOrchestrator.from_dependencies(
+        knowledge_client=get_knowledge_client(),
+        llm_provider=get_llm_provider(settings),
+    )
 
 
 @router.get("/health")
@@ -72,4 +85,31 @@ async def analyze_requirements(payload: MeetingTranscriptInput) -> RequirementAn
         raise HTTPException(
             status_code=502,
             detail="LLM provider failed to process the transcript.",
+        ) from exc
+
+
+@router.post("/api/scope/generate-proposal", response_model=GenerateProposalResponse)
+async def generate_proposal(payload: MeetingTranscriptInput) -> GenerateProposalResponse:
+    try:
+        orchestrator = get_scope_orchestrator()
+        return await orchestrator.generate_proposal(payload)
+    except (LLMConfigurationError, UnsupportedLLMProviderError) as exc:
+        raise HTTPException(
+            status_code=503,
+            detail="LLM provider is unavailable or not configured.",
+        ) from exc
+    except LLMTimeoutError as exc:
+        raise HTTPException(status_code=504, detail="LLM request timed out.") from exc
+    except KnowledgeBrainTimeoutError as exc:
+        raise HTTPException(status_code=504, detail="Knowledge Brain request timed out.") from exc
+    except KnowledgeBrainError as exc:
+        status = 502 if exc.status_code is not None and exc.status_code >= 500 else 503
+        raise HTTPException(
+            status_code=status,
+            detail="Knowledge Brain service is unavailable or returned an error.",
+        ) from exc
+    except LLMProviderError as exc:
+        raise HTTPException(
+            status_code=502,
+            detail="LLM provider failed during proposal generation.",
         ) from exc

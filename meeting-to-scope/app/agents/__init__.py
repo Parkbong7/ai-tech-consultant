@@ -1,4 +1,4 @@
-"""Phase 1 Requirement Analyst agent and Phase 2 agent placeholders."""
+"""Multi-agent modules for the Meeting-to-Scope pipeline."""
 
 from app.agents.product_researcher import ProductResearcherAgent
 from app.agents.proposal_writer import ProposalWriterAgent

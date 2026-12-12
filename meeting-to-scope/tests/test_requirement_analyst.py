@@ -169,7 +169,7 @@ def test_requirement_analyst_sanitizes_injection_and_falls_back_on_invalid_json(
         asyncio.run(cfg_agent.analyze(injected_input))
 
 
-def test_provider_factory_and_phase2_placeholders() -> None:
+def test_provider_factory_and_agent_instantiation() -> None:
     gemini = get_llm_provider(Settings(llm_provider="gemini", gemini_api_key="secret-123"))
     assert isinstance(gemini, GeminiLLMProvider)
     assert "secret-123" not in repr(gemini)
@@ -180,9 +180,9 @@ def test_provider_factory_and_phase2_placeholders() -> None:
     with pytest.raises(UnsupportedLLMProviderError):
         get_llm_provider(Settings(llm_provider="claude"))
 
-    with pytest.raises(NotImplementedError):
-        asyncio.run(ProductResearcherAgent(KnowledgeBrainClient("http://127.0.0.1:8001")).research([]))
-    with pytest.raises(NotImplementedError):
-        asyncio.run(ScopeEstimatorAgent().estimate([], []))
-    with pytest.raises(NotImplementedError):
-        asyncio.run(ProposalWriterAgent().write_proposal(None, [], [], []))  # type: ignore[arg-type]
+    researcher = ProductResearcherAgent(KnowledgeBrainClient("http://127.0.0.1:8001"), mock)
+    estimator = ScopeEstimatorAgent(mock)
+    writer = ProposalWriterAgent(mock)
+    assert asyncio.run(researcher.research([])) == []
+    assert isinstance(estimator, ScopeEstimatorAgent)
+    assert isinstance(writer, ProposalWriterAgent)
