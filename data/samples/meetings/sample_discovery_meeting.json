@@ -1,0 +1,11 @@
+[
+  {
+    "meeting_id": "mtg-001",
+    "client_name": "Northstar Business Directory",
+    "meeting_title": "Discovery Call: Migration, Redirects & Member Imports",
+    "meeting_date": "2026-12-10",
+    "participants": ["Alice Chen (Client VP)", "David Park (Tech Consultant)"],
+    "transcript_text": "David: Thanks for joining today, Alice. What are your main goals for launching on Brilliant Directories?\nAlice: First, we are migrating 8,500 existing business listings from WordPress, so we must import members and a 3-level category hierarchy via CSV without losing SEO rankings.\nDavid: Got it. Any URL changes during migration?\nAlice: Yes, roughly 300 legacy URLs are changing, so we need 301 permanent redirects set up cleanly.\nDavid: Any custom branding or email needs?\nAlice: We want custom CSS overrides for our header and footer, plus support@northstardir.com configured on our custom domain. Also, we'd love an integration with our internal HubSpot CRM later if possible, though that's nice-to-have for Phase 2. One open question on our side is whether we need SSO for member logins.",
+    "notes": "Initial Phase 1 discovery meeting sample."
+  }
+]
