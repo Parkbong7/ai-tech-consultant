@@ -35,9 +35,19 @@ class SemanticRetriever:
             return SearchResponse(query=cleaned, top_k=effective_top_k, total_results=0, results=[])
 
         query_embedding = self.embedding_provider.embed_query(cleaned)
-        matches: list[RetrievedChunk] = self.vector_store.query(
+        candidate_top_k = (
+            min(max(effective_top_k * 2, effective_top_k), 25)
+            if effective_top_k > 1
+            else effective_top_k
+        )
+        raw_matches: list[RetrievedChunk] = self.vector_store.query(
             query_embedding,
+            top_k=candidate_top_k,
+        )
+        matches = self._diversify_by_article(
+            raw_matches,
             top_k=effective_top_k,
+            max_chunks_per_article=2,
         )
         return SearchResponse(
             query=cleaned,
@@ -45,6 +55,33 @@ class SemanticRetriever:
             total_results=len(matches),
             results=matches,
         )
+
+    @staticmethod
+    def _diversify_by_article(
+        candidates: list[RetrievedChunk],
+        *,
+        top_k: int,
+        max_chunks_per_article: int = 2,
+    ) -> list[RetrievedChunk]:
+        if len(candidates) <= top_k:
+            return candidates
+        selected: list[RetrievedChunk] = []
+        overflow: list[RetrievedChunk] = []
+        counts: dict[str, int] = {}
+        for chunk in candidates:
+            seen = counts.get(chunk.article_id, 0)
+            if seen < max_chunks_per_article:
+                selected.append(chunk)
+                counts[chunk.article_id] = seen + 1
+            else:
+                overflow.append(chunk)
+            if len(selected) == top_k:
+                return selected
+        for chunk in overflow:
+            selected.append(chunk)
+            if len(selected) == top_k:
+                break
+        return selected
 
 
 def build_retriever(

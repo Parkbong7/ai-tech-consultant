@@ -244,3 +244,43 @@ def test_retrieval_search_endpoint(tmp_path: Path, monkeypatch: pytest.MonkeyPat
     payload = search_res.json()
     assert payload["total_results"] == 1
     assert payload["results"][0]["title"] == "Member Import Guide"
+
+
+def test_retriever_diversifies_top_k_chunks_across_articles(tmp_path: Path) -> None:
+    store = ChromaVectorStore(tmp_path / "div_db", collection_name="div_col")
+    emb = MockEmbeddingProvider(dimension=384)
+    chunks_dir = tmp_path / "chunks"
+    chunks_dir.mkdir(parents=True)
+
+    a1 = _sample_article(
+        "art_one",
+        "Stripe Overview",
+        "https://docs.example.test/stripe-overview",
+        (
+            "Stripe payment checkout setup allows credit card billing on directory sites. "
+            "Stripe payment checkout setup handles recurring monthly plans automatically. "
+            "Stripe payment checkout setup supports webhook notifications after payment."
+        ),
+    )
+    a2 = _sample_article(
+        "art_two",
+        "Stripe Credentials Guide",
+        "https://docs.example.test/stripe-creds",
+        "Stripe payment checkout setup credentials API keys guide.",
+    )
+    doc1 = ArticleChunker(ChunkingConfig(chunk_size=90, chunk_overlap=0)).chunk_article(a1)
+    doc2 = ArticleChunker(ChunkingConfig(chunk_size=120, chunk_overlap=0)).chunk_article(a2)
+    chunks = [*doc1.chunks, *doc2.chunks]
+
+    indexer = VectorIndexer(
+        embedding_provider=emb,
+        vector_store=store,
+        checkpoint_store=EmbeddingCheckpointStore(tmp_path / "sync"),
+    )
+    indexer.index_chunks(chunks)
+
+    retriever = SemanticRetriever(embedding_provider=emb, vector_store=store)
+    res = retriever.search("Stripe payment checkout setup", top_k=3)
+    article_ids = [item.article_id for item in res.results]
+    assert article_ids.count("art_one") <= 2
+    assert "art_two" in article_ids

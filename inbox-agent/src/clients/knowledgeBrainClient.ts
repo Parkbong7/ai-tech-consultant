@@ -108,11 +108,11 @@ export class KnowledgeBrainClient {
   constructor(options: KnowledgeBrainClientOptions | string = {}) {
     if (typeof options === "string") {
       this.baseUrl = options.replace(/\/+$/, "");
-      this.timeoutMs = 10_000;
+      this.timeoutMs = 25_000;
       this.fetchFn = globalThis.fetch;
     } else {
       this.baseUrl = (options.baseUrl ?? env.knowledgeBrainApiUrl).replace(/\/+$/, "");
-      this.timeoutMs = options.timeoutMs ?? 10_000;
+      this.timeoutMs = options.timeoutMs ?? 25_000;
       this.fetchFn = options.fetchFn ?? globalThis.fetch;
     }
   }

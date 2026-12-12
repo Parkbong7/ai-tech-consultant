@@ -1,3 +1,14 @@
 export function InboxPage() {
-  return <section><h2>Inbox Agent</h2><p>Email triage &amp; draft interface placeholder.</p></section>;
+  return (
+    <div className="card">
+      <div className="page-header">
+        <div>
+          <h1 className="page-title">Inbox Agent</h1>
+          <p className="page-subtitle">
+            Stage 2 target: browse the 55 sample customer emails, run triage &amp; KB-grounded drafting, and submit human feedback.
+          </p>
+        </div>
+      </div>
+    </div>
+  );
 }

@@ -1,3 +1,5 @@
+from functools import lru_cache
+
 from app.core.config import Settings, settings
 from app.providers.embeddings.base import EmbeddingProvider
 from app.providers.embeddings.mock import MockEmbeddingProvider
@@ -20,7 +22,12 @@ def get_llm_provider(app_settings: Settings = settings) -> LLMProvider:
     return MockLLMProvider()
 
 
+@lru_cache(maxsize=4)
+def _cached_sentence_transformer(model_name: str) -> SentenceTransformerEmbeddingProvider:
+    return SentenceTransformerEmbeddingProvider(model_name=model_name)
+
+
 def get_embedding_provider(app_settings: Settings = settings) -> EmbeddingProvider:
     if app_settings.embedding_provider == "mock":
         return MockEmbeddingProvider()
-    return SentenceTransformerEmbeddingProvider(model_name=app_settings.embedding_model_name)
+    return _cached_sentence_transformer(app_settings.embedding_model_name)

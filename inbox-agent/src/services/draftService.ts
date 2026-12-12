@@ -212,8 +212,8 @@ export class DraftService {
     options: DraftServiceOptions = {},
   ) {
     this.minRelevanceScore = options.minRelevanceScore ?? 0.25;
-    this.topKPerQuery = options.topKPerQuery ?? 3;
-    this.maxEvidenceChunks = options.maxEvidenceChunks ?? 5;
+    this.topKPerQuery = options.topKPerQuery ?? 5;
+    this.maxEvidenceChunks = options.maxEvidenceChunks ?? 6;
   }
 
   private async retrieveEvidence(queries: string[]): Promise<RetrievedChunk[]> {
@@ -245,7 +245,11 @@ export class DraftService {
       throw new DraftValidationError("TriageResult.emailId must match EmailMessage.id.");
     }
 
-    if (triage.isSpam || triage.category === "spam" || !triage.isRelevant) {
+    if (
+      triage.isSpam ||
+      triage.category === "spam" ||
+      (!triage.isRelevant && !triage.requiresHumanAttention)
+    ) {
       return {
         emailId: validatedEmail.id,
         subject: buildReplySubject(validatedEmail.subject),
