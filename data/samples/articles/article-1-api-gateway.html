@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>API Gateway Patterns for Multi-Service Architectures</title>
+</head>
+<body>
+  <article>
+    <h1>API Gateway Patterns for Multi-Service Architectures</h1>
+    <p>An API Gateway acts as a single entry point for external clients, handling routing, rate limiting, authentication, and request aggregation across independent backend services.</p>
+    <h2>Core Responsibilities</h2>
+    <ul>
+      <li>TLS termination and JWT validation at the edge.</li>
+      <li>Per-tenant rate limiting and circuit breaking.</li>
+      <li>Correlation ID injection for distributed tracing.</li>
+    </ul>
+    <figure>
+      <img src="/assets/api-gateway-topology.png" alt="API Gateway routing traffic to three microservices" />
+      <figcaption>Edge gateway routing pattern across independent domain services.</figcaption>
+    </figure>
+  </article>
+</body>
+</html>

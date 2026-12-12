@@ -1,0 +1,47 @@
+import os
+from dataclasses import dataclass
+from pathlib import Path
+
+_REPO_ROOT = Path(__file__).resolve().parents[3]
+
+
+@dataclass(frozen=True)
+class Settings:
+    port: int = int(os.getenv("KNOWLEDGE_BRAIN_PORT", "8001"))
+    data_dir: Path = Path(os.getenv("KNOWLEDGE_BRAIN_DATA_DIR", str(_REPO_ROOT / "data"))).resolve()
+    llm_provider: str = os.getenv("LLM_PROVIDER", "mock")
+    embedding_provider: str = os.getenv("EMBEDDING_PROVIDER", "sentence-transformers")
+    embedding_model_name: str = os.getenv("EMBEDDING_MODEL_NAME", "all-MiniLM-L6-v2")
+    anthropic_api_key: str = os.getenv("ANTHROPIC_API_KEY", "")
+    ingestion_batch_size: int = int(os.getenv("INGESTION_BATCH_SIZE", "5"))
+    ingestion_max_retries: int = int(os.getenv("INGESTION_MAX_RETRIES", "3"))
+    ingestion_retry_base_delay_seconds: float = float(
+        os.getenv("INGESTION_RETRY_BASE_DELAY_SECONDS", "0.5")
+    )
+
+    @property
+    def raw_dir(self) -> Path:
+        return self.data_dir / "raw"
+
+    @property
+    def processed_dir(self) -> Path:
+        return self.data_dir / "processed"
+
+    @property
+    def images_dir(self) -> Path:
+        return self.data_dir / "images"
+
+    @property
+    def vectordb_dir(self) -> Path:
+        return self.data_dir / "vectordb"
+
+    @property
+    def sync_dir(self) -> Path:
+        return self.data_dir / "sync"
+
+    @property
+    def default_sample_sitemap(self) -> Path:
+        return self.data_dir / "samples" / "sitemap.xml"
+
+
+settings = Settings()

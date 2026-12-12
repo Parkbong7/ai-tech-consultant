@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>articles/article-1-api-gateway.html</loc>
+    <lastmod>2026-12-01T10:00:00Z</lastmod>
+  </url>
+  <url>
+    <loc>articles/article-2-rag-architecture.html</loc>
+    <lastmod>2026-12-02T12:30:00Z</lastmod>
+  </url>
+  <url>
+    <loc>articles/article-3-event-driven-webhooks.html</loc>
+    <lastmod>2026-12-03T09:15:00Z</lastmod>
+  </url>
+  <url>
+    <loc>articles/article-4-kubernetes-autoscaling.html</loc>
+    <lastmod>2026-12-04T14:45:00Z</lastmod>
+  </url>
+  <url>
+    <loc>articles/article-5-security-zero-trust.html</loc>
+    <lastmod>2026-12-05T16:20:00Z</lastmod>
+  </url>
+</urlset>

@@ -1,0 +1,11 @@
+{
+  "version": "1.0",
+  "cases": [
+    {
+      "id": "eval-001",
+      "question": "How does incremental indexing avoid full re-indexing?",
+      "expected_article_ids": [],
+      "notes": "Placeholder golden dataset entry; populate article_ids after ingestion & retrieval implementation."
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Production RAG Architecture and Incremental Indexing</title>
+</head>
+<body>
+  <article>
+    <h1>Production RAG Architecture and Incremental Indexing</h1>
+    <p>Reliable Retrieval-Augmented Generation systems decouple ingestion, document processing, and vector retrieval so source updates never require full re-indexing.</p>
+    <h2>Incremental Sync Strategy</h2>
+    <p>Tracking sitemap versions and SHA-256 content hashes ensures only modified documents are re-embedded while deleted pages are removed via tombstones.</p>
+    <figure>
+      <img src="/assets/rag-incremental-pipeline.png" alt="Incremental RAG ingestion and processing diagram" />
+      <figcaption>Decoupled ingestion and vector indexing pipeline.</figcaption>
+    </figure>
+  </article>
+</body>
+</html>

@@ -1,0 +1,44 @@
+services:
+  knowledge-brain:
+    build: ./knowledge-brain
+    ports:
+      - "${KNOWLEDGE_BRAIN_PORT:-8001}:8001"
+    env_file:
+      - .env
+    environment:
+      - KNOWLEDGE_BRAIN_DATA_DIR=/app/data
+    volumes:
+      - ./data:/app/data
+
+  inbox-agent:
+    build: ./inbox-agent
+    ports:
+      - "${INBOX_AGENT_PORT:-8002}:8002"
+    env_file:
+      - .env
+    environment:
+      - KNOWLEDGE_BRAIN_API_URL=http://knowledge-brain:8001
+    depends_on:
+      - knowledge-brain
+
+  meeting-to-scope:
+    build: ./meeting-to-scope
+    ports:
+      - "${MEETING_TO_SCOPE_PORT:-8003}:8003"
+    env_file:
+      - .env
+    environment:
+      - KNOWLEDGE_BRAIN_API_URL=http://knowledge-brain:8001
+    depends_on:
+      - knowledge-brain
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "${FRONTEND_PORT:-5173}:5173"
+    env_file:
+      - .env
+    depends_on:
+      - knowledge-brain
+      - inbox-agent
+      - meeting-to-scope
