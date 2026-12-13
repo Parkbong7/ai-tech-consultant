@@ -1,3 +1,4 @@
+import asyncio
 import json
 from typing import Any
 
@@ -203,28 +204,41 @@ class ProductResearcherAgent:
         *,
         min_relevance_score: float = 0.25,
         top_k: int = 4,
+        max_concurrency: int = 3,
     ) -> None:
         self.knowledge_client = knowledge_client
         self.llm_provider = llm_provider
         self.min_relevance_score = min_relevance_score
         self.top_k = top_k
+        self.max_concurrency = max(1, max_concurrency)
 
     async def research_requirement(
         self,
         requirement: ExtractedRequirement,
     ) -> ProductResearchFinding:
-        """Investigate a single requirement using Knowledge Brain search and ask endpoints."""
+        """Investigate a single requirement using Knowledge Brain search (and ask when fallback needed)."""
         search_query = f"{requirement.title}. {requirement.description}".strip()
-        ask_question = (
-            f"Does Brilliant Directories natively support: {requirement.title}? "
-            f"Context: {requirement.description}"
-        ).strip()
-
         search_res = await self.knowledge_client.search(search_query, top_k=self.top_k)
-        ask_res = await self.knowledge_client.ask(ask_question, top_k=self.top_k)
+
+        ask_citations: list[KnowledgeCitation] = []
+        ask_answer = "Grounded excerpts retrieved directly via Knowledge Brain semantic search."
+        ask_grounded = True
+        ask_insufficient = False
+
+        # Only call KB /ask when operating without an LLM synthesizer (saves redundant KB Gemini RTTs).
+        if self.llm_provider is None:
+            ask_question = (
+                f"Does Brilliant Directories natively support: {requirement.title}? "
+                f"Context: {requirement.description}"
+            ).strip()
+            ask_res = await self.knowledge_client.ask(ask_question, top_k=self.top_k)
+            ask_citations = ask_res.citations
+            ask_answer = ask_res.answer
+            ask_grounded = ask_res.grounded
+            ask_insufficient = ask_res.insufficient_evidence
 
         citations = _collect_qualified_citations(
-            ask_citations=ask_res.citations,
+            ask_citations=ask_citations,
             search_chunks=search_res.results,
             min_relevance_score=self.min_relevance_score,
         )
@@ -249,14 +263,14 @@ class ProductResearcherAgent:
         if self.llm_provider is None:
             status: SupportedStatus = (
                 "unknown"
-                if (ask_res.insufficient_evidence or not ask_res.grounded)
+                if (ask_insufficient or not ask_grounded)
                 else "partially_supported"
             )
             return ProductResearchFinding(
                 requirement_id=requirement.requirement_id,
                 requirement_title=requirement.title,
                 supported_status=status,
-                evidence=ask_res.answer,
+                evidence=ask_answer,
                 article_titles=article_titles,
                 citations=citations,
                 limitations=(
@@ -266,9 +280,9 @@ class ProductResearcherAgent:
 
         prompt = _build_research_prompt(
             requirement=requirement,
-            ask_answer=ask_res.answer,
-            grounded=ask_res.grounded,
-            insufficient_evidence=ask_res.insufficient_evidence,
+            ask_answer=ask_answer,
+            grounded=ask_grounded,
+            insufficient_evidence=ask_insufficient,
             citations=citations,
         )
 
@@ -298,9 +312,13 @@ class ProductResearcherAgent:
         self,
         requirements: list[ExtractedRequirement],
     ) -> list[ProductResearchFinding]:
-        """Investigate all extracted requirements against the Knowledge Brain API."""
-        findings: list[ProductResearchFinding] = []
-        for requirement in requirements:
-            finding = await self.research_requirement(requirement)
-            findings.append(finding)
-        return findings
+        """Investigate all extracted requirements concurrently with bounded RPM-safe concurrency."""
+        if not requirements:
+            return []
+        semaphore = asyncio.Semaphore(self.max_concurrency)
+
+        async def _bounded(req: ExtractedRequirement) -> ProductResearchFinding:
+            async with semaphore:
+                return await self.research_requirement(req)
+
+        return list(await asyncio.gather(*(_bounded(req) for req in requirements)))

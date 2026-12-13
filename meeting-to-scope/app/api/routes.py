@@ -1,3 +1,4 @@
+from functools import lru_cache
 from typing import Any
 
 from fastapi import APIRouter, HTTPException
@@ -14,6 +15,8 @@ from app.models.scope import (
     FollowUpMeetingInput,
     GenerateProposalResponse,
     MeetingTranscriptInput,
+    ProposalDecisionRecord,
+    ProposalDecisionRequest,
     ProposalListResponse,
     RequirementAnalysisResult,
 )
@@ -34,10 +37,18 @@ from app.storage.proposal_store import (
 router = APIRouter(tags=["meeting-to-scope"])
 
 
-def get_knowledge_client() -> KnowledgeBrainClient:
+@lru_cache(maxsize=4)
+def _cached_knowledge_client(base_url: str, timeout_seconds: float) -> KnowledgeBrainClient:
     return KnowledgeBrainClient(
-        base_url=settings.knowledge_brain_api_url,
-        timeout_seconds=settings.knowledge_brain_timeout_seconds,
+        base_url=base_url,
+        timeout_seconds=timeout_seconds,
+    )
+
+
+def get_knowledge_client() -> KnowledgeBrainClient:
+    return _cached_knowledge_client(
+        settings.knowledge_brain_api_url,
+        settings.knowledge_brain_timeout_seconds,
     )
 
 
@@ -140,7 +151,9 @@ async def generate_proposal(payload: MeetingTranscriptInput) -> GenerateProposal
 async def analyze_follow_up(payload: FollowUpMeetingInput) -> FollowUpAnalysisResponse:
     try:
         orchestrator = get_follow_up_orchestrator()
-        return await orchestrator.analyze_follow_up(payload)
+        result = await orchestrator.analyze_follow_up(payload)
+        get_proposal_store().save_follow_up(result)
+        return result
     except OriginalProposalNotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except ProposalMeetingMismatchError as exc:
@@ -167,3 +180,22 @@ async def get_saved_proposal(proposal_id: str) -> GenerateProposalResponse:
             detail=f"Original proposal '{proposal_id}' was not found.",
         )
     return stored
+
+
+@router.post("/api/scope/proposals/{proposal_id}/decision", response_model=ProposalDecisionRecord)
+async def submit_proposal_decision(
+    proposal_id: str,
+    payload: ProposalDecisionRequest,
+) -> ProposalDecisionRecord:
+    try:
+        return get_proposal_store().record_decision(proposal_id, payload)
+    except OriginalProposalNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@router.get("/api/scope/proposals/{proposal_id}/decisions", response_model=list[ProposalDecisionRecord])
+async def list_proposal_decisions(proposal_id: str) -> list[ProposalDecisionRecord]:
+    try:
+        return get_proposal_store().list_decisions(proposal_id)
+    except OriginalProposalNotFoundError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc

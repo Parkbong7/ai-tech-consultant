@@ -1,3 +1,5 @@
+import asyncio
+
 from fastapi import APIRouter, HTTPException
 
 from app.chatbot.service import RAGChatbotService
@@ -5,8 +7,7 @@ from app.core.config import Settings, settings
 from app.learning.feedback_store import FeedbackStore
 from app.providers.factory import get_llm_provider
 from app.providers.llm.base import LLMProviderError
-from app.retrieval.retriever import build_retriever
-from app.retrieval.vector_store import ChromaVectorStore
+from app.retrieval.retriever import build_retriever, get_vector_store
 from app.schemas.chat import (
     AskRequest,
     AskResponse,
@@ -44,10 +45,10 @@ async def ask_knowledge_brain(payload: AskRequest) -> AskResponse:
 
 
 @router.post("/search", response_model=SearchResponse)
-def search_knowledge_brain(payload: SearchRequest) -> SearchResponse:
+async def search_knowledge_brain(payload: SearchRequest) -> SearchResponse:
     retriever = build_retriever(settings)
     try:
-        return retriever.search(payload.query, top_k=payload.top_k)
+        return await asyncio.to_thread(retriever.search, payload.query, top_k=payload.top_k)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
@@ -55,10 +56,7 @@ def search_knowledge_brain(payload: SearchRequest) -> SearchResponse:
 @router.get("/health", response_model=KnowledgeHealthResponse)
 def knowledge_health() -> KnowledgeHealthResponse:
     try:
-        store = ChromaVectorStore(
-            settings.vectordb_dir,
-            collection_name=settings.chroma_collection_name,
-        )
+        store = get_vector_store(settings)
         chunk_count = store.count()
         vs_status = VectorStoreStatus(
             status="ok",
@@ -95,10 +93,7 @@ def knowledge_stats() -> KnowledgeStatsResponse:
         if settings.chunks_dir.exists()
         else 0
     )
-    store = ChromaVectorStore(
-        settings.vectordb_dir,
-        collection_name=settings.chroma_collection_name,
-    )
+    store = get_vector_store(settings)
     feedback_count = FeedbackStore(settings.feedback_file).count()
     return KnowledgeStatsResponse(
         scraped_articles_count=scraped_articles,

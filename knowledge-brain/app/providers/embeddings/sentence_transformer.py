@@ -21,7 +21,10 @@ class SentenceTransformerEmbeddingProvider:
         if self._model is None:
             from sentence_transformers import SentenceTransformer
 
-            self._model = SentenceTransformer(self._model_name)
+            try:
+                self._model = SentenceTransformer(self._model_name, local_files_only=True)
+            except Exception:  # noqa: BLE001 - fall back to Hub if model weights are not cached locally
+                self._model = SentenceTransformer(self._model_name)
             dim_getter = getattr(
                 self._model,
                 "get_embedding_dimension",

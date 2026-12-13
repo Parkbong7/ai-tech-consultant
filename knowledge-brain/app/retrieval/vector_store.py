@@ -73,17 +73,30 @@ class ChromaVectorStore:
             name=collection_name,
             metadata={"hnsw:space": "cosine"},
         )
+        self._cached_distinct_for_count: int | None = None
+        self._cached_distinct_articles: int | None = None
 
     def count(self) -> int:
         return int(self._collection.count())
 
     def distinct_article_count(self) -> int:
-        if self.count() == 0:
+        total = self.count()
+        if total == 0:
+            self._cached_distinct_for_count = 0
+            self._cached_distinct_articles = 0
             return 0
+        if (
+            self._cached_distinct_articles is not None
+            and self._cached_distinct_for_count == total
+        ):
+            return self._cached_distinct_articles
         raw = self._collection.get(include=["metadatas"])
         metadatas = raw.get("metadatas") or []
         article_ids = {str(meta["article_id"]) for meta in metadatas if meta and "article_id" in meta}
-        return len(article_ids)
+        distinct = len(article_ids)
+        self._cached_distinct_for_count = total
+        self._cached_distinct_articles = distinct
+        return distinct
 
     def upsert_chunks(
         self,

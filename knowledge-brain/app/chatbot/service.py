@@ -1,3 +1,5 @@
+import asyncio
+
 from app.providers.llm.base import LLMProvider
 from app.retrieval.retriever import SemanticRetriever
 from app.schemas.chat import AskResponse, SourceCitation
@@ -66,7 +68,11 @@ class RAGChatbotService:
             raise ValueError("Question must not be empty.")
 
         effective_top_k = top_k if top_k is not None else self.default_top_k
-        search_response = self.retriever.search(cleaned_question, top_k=effective_top_k)
+        search_response = await asyncio.to_thread(
+            self.retriever.search,
+            cleaned_question,
+            top_k=effective_top_k,
+        )
 
         qualified_chunks = [
             chunk

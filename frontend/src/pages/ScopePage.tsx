@@ -1,10 +1,19 @@
 import { useCallback, useEffect, useState } from "react";
 
 import { scopeApi } from "../api/scopeApi";
-import { ErrorAlert, LoadingState, StatusBadge, type BadgeVariant } from "../components";
+import {
+  ErrorAlert,
+  LoadingState,
+  ProposalReviewPanel,
+  StatusBadge,
+  approvalBadgeVariant,
+  formatApprovalStatusLabel,
+  type BadgeVariant,
+} from "../components";
 import type {
   GenerateProposalResponse,
   MeetingTranscriptInput,
+  ProposalDecisionRecord,
   RequirementAnalysisResult,
   SavedProposalSummary,
 } from "../types/api";
@@ -40,6 +49,7 @@ export function ScopePage() {
 
   const [savedProposals, setSavedProposals] = useState<SavedProposalSummary[]>([]);
   const [loadingSaved, setLoadingSaved] = useState(true);
+  const [sampleIdx, setSampleIdx] = useState(0);
 
   const loadSavedProposals = useCallback(async () => {
     setLoadingSaved(true);
@@ -61,21 +71,51 @@ export function ScopePage() {
     setError(null);
     try {
       const meetings = await scopeApi.getSampleMeetings();
-      const first = meetings[0];
-      if (!first) {
+      if (meetings.length === 0) {
         setError("Sample meeting dataset is empty.");
         return;
       }
-      setMeetingId(first.meeting_id);
-      setClientName(first.client_name);
-      setMeetingTitle(first.meeting_title);
-      setParticipantsText((first.participants ?? []).join(", "));
-      setTranscriptText(first.transcript_text);
+      const chosen = meetings[sampleIdx % meetings.length];
+      setSampleIdx((prev) => (prev + 1) % meetings.length);
+      setMeetingId(chosen.meeting_id);
+      setClientName(chosen.client_name);
+      setMeetingTitle(chosen.meeting_title);
+      setParticipantsText((chosen.participants ?? []).join(", "));
+      setTranscriptText(chosen.transcript_text);
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Failed to load sample discovery meeting.",
       );
     }
+  }
+
+  async function handleOpenSavedProposal(proposalId: string) {
+    setError(null);
+    try {
+      const detail = await scopeApi.getProposal(proposalId);
+      setProposalResult(detail);
+      setAnalysisResult(detail.extracted_requirements);
+      setActiveTab("proposal");
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : `Failed to load saved proposal ${proposalId}.`,
+      );
+    }
+  }
+
+  function handleProposalDecision(record: ProposalDecisionRecord) {
+    setProposalResult((prev) =>
+      prev && prev.proposal.proposal_id === record.proposal_id
+        ? {
+            ...prev,
+            proposal: {
+              ...prev.proposal,
+              approval_status: record.approval_status,
+            },
+          }
+        : prev,
+    );
+    void loadSavedProposals();
   }
 
   function buildPayload(): MeetingTranscriptInput {
@@ -231,20 +271,36 @@ export function ScopePage() {
       {running && (
         <LoadingState
           lines={5}
-          label={running === "proposal" ? "Running multi-agent proposal workflow" : "Analyzing requirements"}
+          label={running === "proposal" ? "Running 4-Agent Meeting-to-Scope Pipeline" : "Extracting Structured Requirements"}
+          detail={
+            running === "proposal"
+              ? "1. Requirement Analyst -> 2. Concurrent Knowledge Brain Research -> 3. Scope Estimator -> 4. Proposal Writer (human approval gated)"
+              : "Identifying requirements, priorities, assumptions, and open ambiguities from transcript..."
+          }
         />
       )}
 
       {proposalResult && (
-        <div className="alert alert-warn" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "0.5rem" }}>
-          <div>
-            <strong>Pending Human Approval ({proposalResult.proposal.proposal_id}):</strong>{" "}
-            status={proposalResult.proposal.approval_status} · requires_human_approval=
-            {String(proposalResult.proposal.requires_human_approval)} · auto_send_enabled=
-            {String(proposalResult.proposal.auto_send_enabled)}
+        <>
+          <div className="alert alert-warn" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "0.5rem" }}>
+            <div>
+              <strong>Human Approval Status ({proposalResult.proposal.proposal_id}):</strong>{" "}
+              status={proposalResult.proposal.approval_status} · requires_human_approval=
+              {String(proposalResult.proposal.requires_human_approval)} · auto_send_enabled=
+              {String(proposalResult.proposal.auto_send_enabled)}
+            </div>
+            <StatusBadge
+              variant={approvalBadgeVariant(proposalResult.proposal.approval_status)}
+              label={formatApprovalStatusLabel(proposalResult.proposal.approval_status)}
+            />
           </div>
-          <StatusBadge variant="warn" label="Pending Human Approval" />
-        </div>
+          <ProposalReviewPanel
+            proposalId={proposalResult.proposal.proposal_id}
+            approvalStatus={proposalResult.proposal.approval_status}
+            title="Proposal Human Review Decision"
+            onDecisionRecorded={handleProposalDecision}
+          />
+        </>
       )}
 
       {/* Results Navigation Tabs */}
@@ -509,6 +565,7 @@ export function ScopePage() {
                       <th>Hours</th>
                       <th>Approval Status</th>
                       <th>Generated</th>
+                      <th>Review</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -520,8 +577,22 @@ export function ScopePage() {
                           <div className="metric-label">{item.meeting_title} ({item.meeting_id})</div>
                         </td>
                         <td>{item.total_min_hours} – {item.total_max_hours}h</td>
-                        <td><StatusBadge variant="warn" label={item.approval_status} /></td>
+                        <td>
+                          <StatusBadge
+                            variant={approvalBadgeVariant(item.approval_status)}
+                            label={formatApprovalStatusLabel(item.approval_status)}
+                          />
+                        </td>
                         <td>{new Date(item.generated_at).toLocaleString()}</td>
+                        <td>
+                          <button
+                            type="button"
+                            className="btn btn-secondary"
+                            onClick={() => void handleOpenSavedProposal(item.proposal_id)}
+                          >
+                            Open &amp; Review
+                          </button>
+                        </td>
                       </tr>
                     ))}
                   </tbody>

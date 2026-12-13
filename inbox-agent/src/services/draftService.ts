@@ -222,9 +222,11 @@ export class DraftService {
       return [];
     }
 
+    const responses = await Promise.all(
+      cleanedQueries.map((query) => this.knowledgeClient.search(query, this.topKPerQuery)),
+    );
     const bestByChunkId = new Map<string, RetrievedChunk>();
-    for (const query of cleanedQueries) {
-      const response = await this.knowledgeClient.search(query, this.topKPerQuery);
+    for (const response of responses) {
       for (const chunk of response.results) {
         const existing = bestByChunkId.get(chunk.chunk_id);
         if (!existing || chunk.score > existing.score) {

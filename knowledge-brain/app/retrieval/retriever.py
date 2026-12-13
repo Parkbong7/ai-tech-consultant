@@ -1,5 +1,7 @@
 import argparse
+from functools import lru_cache
 import json
+from pathlib import Path
 
 from app.core.config import Settings, settings
 from app.providers.embeddings.base import EmbeddingProvider
@@ -84,16 +86,28 @@ class SemanticRetriever:
         return selected
 
 
+@lru_cache(maxsize=4)
+def _cached_vector_store(persist_dir_str: str, collection_name: str) -> ChromaVectorStore:
+    return ChromaVectorStore(
+        Path(persist_dir_str),
+        collection_name=collection_name,
+    )
+
+
+def get_vector_store(app_settings: Settings = settings) -> ChromaVectorStore:
+    return _cached_vector_store(
+        str(Path(app_settings.vectordb_dir).resolve()),
+        app_settings.chroma_collection_name,
+    )
+
+
 def build_retriever(
     app_settings: Settings = settings,
     *,
     embedding_provider: EmbeddingProvider | None = None,
 ) -> SemanticRetriever:
     provider = embedding_provider or get_embedding_provider(app_settings)
-    store = ChromaVectorStore(
-        app_settings.vectordb_dir,
-        collection_name=app_settings.chroma_collection_name,
-    )
+    store = get_vector_store(app_settings)
     return SemanticRetriever(
         embedding_provider=provider,
         vector_store=store,

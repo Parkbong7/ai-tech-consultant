@@ -24,6 +24,7 @@ from app.ingestion.sitemap_discovery import SitemapDiscoveryConfig, SitemapDisco
 from app.processing.chunker import ArticleChunker, ChunkingConfig
 from app.processing.image_linker import ImageLinker, should_download_image
 from app.processing.parser import ArticleHtmlParser, _parse_datetime
+from app.processing.vision_processor import VisionProcessor
 from app.providers.embeddings.base import EmbeddingProvider
 from app.providers.factory import get_embedding_provider
 from app.retrieval.indexer import EmbeddingCheckpointStore, VectorIndexer
@@ -59,6 +60,7 @@ class FullIngestionConfig:
     max_images_per_article: int = settings.max_images_per_article
     max_image_bytes: int = settings.max_image_bytes
     download_images: bool = True
+    enable_image_ocr: bool = True
     verify_content_changes: bool = False
     refresh_sitemap: bool = False
     sitemap_url: str | None = None
@@ -137,6 +139,7 @@ class FullIngestionPipeline:
         )
         self.parser = ArticleHtmlParser()
         self.image_linker = ImageLinker(app_settings.images_dir, app_settings.data_dir)
+        self.vision_processor = VisionProcessor()
         self.chunker = ArticleChunker(
             ChunkingConfig(
                 chunk_size=app_settings.chunk_size,
@@ -244,6 +247,21 @@ class FullIngestionPipeline:
                     content=img_bytes,
                 )
                 downloaded_count += 1
+                ocr_status: str | None = None
+                ocr_text: str | None = None
+                if self.config.enable_image_ocr:
+                    vision = await self.vision_processor.interpret(
+                        image_id=ref.image_id,
+                        article_id=article_id,
+                        source_url=source_url,
+                        image_url=ref.image_url,
+                        image_bytes=img_bytes,
+                        content_type=content_type,
+                        alt_text=ref.alt_text,
+                        caption=ref.caption,
+                    )
+                    ocr_status = vision.ocr_status
+                    ocr_text = vision.extracted_text if vision.ocr_status == "extracted" else None
                 references.append(
                     ref.model_copy(
                         update={
@@ -251,6 +269,8 @@ class FullIngestionPipeline:
                             "downloaded": True,
                             "content_type": content_type,
                             "byte_size": len(img_bytes),
+                            "ocr_status": ocr_status,
+                            "ocr_text": ocr_text,
                         }
                     )
                 )

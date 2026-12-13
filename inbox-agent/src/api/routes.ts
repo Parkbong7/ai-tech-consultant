@@ -220,12 +220,19 @@ function createDefaultDependencies(): InboxAgentDependencies {
     timeoutMs: 30_000,
   });
 
+  let cachedServices:
+    | { triage: TriageService; draft: DraftService }
+    | undefined;
+
   const getServices = () => {
-    const llm = createLLMProvider(env);
-    return {
-      triage: new TriageService(llm),
-      draft: new DraftService(knowledgeClient, llm),
-    };
+    if (!cachedServices) {
+      const llm = createLLMProvider(env);
+      cachedServices = {
+        triage: new TriageService(llm),
+        draft: new DraftService(knowledgeClient, llm),
+      };
+    }
+    return cachedServices;
   };
 
   return {

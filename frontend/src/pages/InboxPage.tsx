@@ -404,7 +404,15 @@ export function InboxPage() {
 
               {actionError && <ErrorAlert title="Inbox Action Error" message={actionError} />}
               {(runningAction === "triage" || runningAction === "process") && (
-                <LoadingState lines={4} label="Running Inbox Agent workflow" />
+                <LoadingState
+                  lines={4}
+                  label={
+                    runningAction === "process"
+                      ? "Running Triage -> Knowledge Brain Search -> Grounded Draft"
+                      : "Classifying Customer Email & Extracting Queries"
+                  }
+                  detail="Evaluating prompt-injection guards, escalation requirements, and Knowledge Brain evidence..."
+                />
               )}
 
               {/* AI Triage Classification Card */}

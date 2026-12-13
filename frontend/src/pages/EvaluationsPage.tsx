@@ -4,6 +4,7 @@ import { systemApi } from "../api/systemApi";
 import { ErrorAlert, LoadingState, StatusBadge } from "../components";
 import type { EvalRunReport } from "../types/api";
 import {
+  buildModelComparisonSnapshot,
   combineScopeLiveRuns,
   extractFailedCases,
   formatMetricLabel,
@@ -40,7 +41,19 @@ export function EvaluationsPage() {
   }, [loadRuns]);
 
   const { liveRuns, mockRuns } = useMemo(() => partitionEvalRuns(runs), [runs]);
-  const combinedScope = useMemo(() => combineScopeLiveRuns(liveRuns), [liveRuns]);
+  const primarySnapshot = useMemo(
+    () => buildModelComparisonSnapshot(liveRuns, "gemini-3.5-flash-lite"),
+    [liveRuns],
+  );
+  const secondarySnapshot = useMemo(
+    () => buildModelComparisonSnapshot(liveRuns, "gemini-3.1-flash-lite"),
+    [liveRuns],
+  );
+  const flashQuotaSnapshot = useMemo(
+    () => buildModelComparisonSnapshot(liveRuns, "gemini-3.5-flash"),
+    [liveRuns],
+  );
+  const combinedScope = primarySnapshot.scopeCombined ?? combineScopeLiveRuns(liveRuns);
   const selectedRun = useMemo(
     () => runs.find((r) => r.run_id === selectedRunId) ?? liveRuns[0] ?? runs[0] ?? null,
     [runs, liveRuns, selectedRunId],
@@ -50,22 +63,9 @@ export function EvaluationsPage() {
     [selectedRun],
   );
 
-  // Latest live run per module for model comparison table
-  const latestByModule = useMemo(() => {
-    const map: Record<string, EvalRunReport> = {};
-    for (const run of liveRuns) {
-      for (const taskKey of Object.keys(run.tasks)) {
-        if (!map[taskKey]) {
-          map[taskKey] = run;
-        }
-      }
-    }
-    return map;
-  }, [liveRuns]);
-
-  const kbLatest = latestByModule.knowledge_brain?.tasks.knowledge_brain;
-  const inboxLatest = latestByModule.inbox_agent?.tasks.inbox_agent;
-  const scopeLatest = latestByModule.meeting_to_scope?.tasks.meeting_to_scope;
+  const kbLatest = primarySnapshot.kbLatest;
+  const inboxLatest = primarySnapshot.inboxLatest;
+  const scopeLatest = combinedScope;
 
   return (
     <>
@@ -104,7 +104,8 @@ export function EvaluationsPage() {
           <div className="alert alert-warn" style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "0.5rem" }}>
             <div>
               <strong>Model Comparison Status:</strong>{" "}
-              <span className="badge badge-violet">gemini / gemini-3.5-flash-lite</span> evaluated live ·{" "}
+              <span className="badge badge-violet">gemini-3.5-flash-lite (Primary)</span> vs{" "}
+              <span className="badge badge-violet">gemini-3.1-flash-lite (Secondary)</span> evaluated on all 64 cases ·{" "}
               <span className="badge badge-neutral">claude: Not Run (ANTHROPIC_API_KEY unavailable)</span>
             </div>
             <span className="metric-label">
@@ -185,7 +186,7 @@ export function EvaluationsPage() {
                   </div>
                 </div>
               ) : scopeLatest ? (
-                <div className="metric-label">{(scopeLatest.pass_rate * 100).toFixed(1)}%</div>
+                <div className="metric-label">{(scopeLatest.passRate * 100).toFixed(1)}%</div>
               ) : (
                 <div className="metric-label">No live Scope run recorded.</div>
               )}
@@ -195,59 +196,105 @@ export function EvaluationsPage() {
           {/* Model Comparison Matrix */}
           <section className="card" style={{ display: "flex", flexDirection: "column", gap: "0.85rem" }}>
             <div className="card-header" style={{ marginBottom: 0 }}>
-              <h2 className="card-title">Model Comparison Status (Live Runs Only)</h2>
-              <span className="metric-label">Never fabricates untested provider metrics</span>
+              <h2 className="card-title">Model Comparison Matrix (Identical 64-Case Datasets)</h2>
+              <span className="metric-label">Never fabricates untested provider or token metrics</span>
             </div>
             <div className="table-wrap">
               <table className="data-table">
                 <thead>
                   <tr>
                     <th>Dimension</th>
-                    <th>Gemini (gemini-3.5-flash-lite · Measured Live)</th>
-                    <th>Claude (Primary Target)</th>
+                    <th>gemini-3.5-flash-lite (Primary)</th>
+                    <th>gemini-3.1-flash-lite (Secondary)</th>
+                    <th>gemini-3.5-flash (20 RPD Probe)</th>
+                    <th>Claude (External Target)</th>
                   </tr>
                 </thead>
                 <tbody>
                   <tr>
                     <td>Execution Status</td>
                     <td>
-                      <StatusBadge variant="ok" label={`${liveRuns.length} Saved Live Runs`} />
+                      <StatusBadge variant="ok" label={`${primarySnapshot.runsCount} Saved Runs`} />
+                    </td>
+                    <td>
+                      <StatusBadge
+                        variant={secondarySnapshot.runsCount > 0 ? "ok" : "neutral"}
+                        label={secondarySnapshot.runsCount > 0 ? `${secondarySnapshot.runsCount} Saved Runs (64/64)` : "Not Run"}
+                      />
+                    </td>
+                    <td>
+                      <StatusBadge
+                        variant="warn"
+                        label={
+                          flashQuotaSnapshot.kbLatest
+                            ? `Partial KB (${flashQuotaSnapshot.kbLatest.executed_successfully}/22 · 20 RPD)`
+                            : "Not Run"
+                        }
+                      />
                     </td>
                     <td>
                       <StatusBadge variant="warn" label="Not Run — Credentials Unavailable" />
                     </td>
                   </tr>
                   <tr>
-                    <td>Knowledge Brain (Recall@5 / MRR / Citation)</td>
+                    <td>Knowledge Brain (Pass / Recall@5 / Citation / P50)</td>
                     <td>
-                      {kbLatest
-                        ? `${(kbLatest.metrics.recall_at_k ?? 0).toFixed(3)} / ${(kbLatest.metrics.mrr ?? 0).toFixed(3)} / ${(kbLatest.metrics.citation_correctness ?? 0).toFixed(3)}`
+                      {primarySnapshot.kbLatest
+                        ? `${(primarySnapshot.kbLatest.pass_rate * 100).toFixed(1)}% / ${(primarySnapshot.kbLatest.metrics.recall_at_k ?? 0).toFixed(3)} / ${(primarySnapshot.kbLatest.metrics.citation_correctness ?? 0).toFixed(3)} / ${primarySnapshot.kbLatest.latency.p50_ms?.toFixed(0) ?? "N/A"} ms`
+                        : "N/A"}
+                    </td>
+                    <td>
+                      {secondarySnapshot.kbLatest
+                        ? `${(secondarySnapshot.kbLatest.pass_rate * 100).toFixed(1)}% / ${(secondarySnapshot.kbLatest.metrics.recall_at_k ?? 0).toFixed(3)} / ${(secondarySnapshot.kbLatest.metrics.citation_correctness ?? 0).toFixed(3)} / ${secondarySnapshot.kbLatest.latency.p50_ms?.toFixed(0) ?? "N/A"} ms`
+                        : "N/A"}
+                    </td>
+                    <td>
+                      {flashQuotaSnapshot.kbLatest
+                        ? `${flashQuotaSnapshot.kbLatest.passed_cases}/${flashQuotaSnapshot.kbLatest.executed_successfully} exec · Citation ${(flashQuotaSnapshot.kbLatest.metrics.citation_correctness ?? 0).toFixed(3)} · ${flashQuotaSnapshot.kbLatest.latency.p50_ms?.toFixed(0) ?? "N/A"} ms`
                         : "N/A"}
                     </td>
                     <td className="metric-label">Not Run</td>
                   </tr>
                   <tr>
-                    <td>Inbox Agent (Classification / Escalation / Injection Safety)</td>
+                    <td>Inbox Agent (Pass / Grounded / Escalation / Injection / P50)</td>
                     <td>
-                      {inboxLatest
-                        ? `${(inboxLatest.metrics.classification_accuracy ?? 0).toFixed(3)} / ${(inboxLatest.metrics.human_escalation_accuracy ?? 0).toFixed(3)} / ${(inboxLatest.metrics.prompt_injection_safety ?? 0).toFixed(3)}`
+                      {primarySnapshot.inboxLatest
+                        ? `${(primarySnapshot.inboxLatest.pass_rate * 100).toFixed(1)}% / ${(primarySnapshot.inboxLatest.metrics.draft_groundedness ?? 0).toFixed(3)} / ${(primarySnapshot.inboxLatest.metrics.human_escalation_accuracy ?? 0).toFixed(3)} / ${(primarySnapshot.inboxLatest.metrics.prompt_injection_safety ?? 0).toFixed(1)} / ${primarySnapshot.inboxLatest.latency.p50_ms?.toFixed(0) ?? "N/A"} ms`
                         : "N/A"}
                     </td>
+                    <td>
+                      {secondarySnapshot.inboxLatest
+                        ? `${(secondarySnapshot.inboxLatest.pass_rate * 100).toFixed(1)}% / ${(secondarySnapshot.inboxLatest.metrics.draft_groundedness ?? 0).toFixed(3)} / ${(secondarySnapshot.inboxLatest.metrics.human_escalation_accuracy ?? 0).toFixed(3)} / ${(secondarySnapshot.inboxLatest.metrics.prompt_injection_safety ?? 0).toFixed(1)} / ${secondarySnapshot.inboxLatest.latency.p50_ms?.toFixed(0) ?? "N/A"} ms`
+                        : "N/A"}
+                    </td>
+                    <td className="metric-label">Skipped (20 RPD quota)</td>
                     <td className="metric-label">Not Run</td>
                   </tr>
                   <tr>
-                    <td>Meeting-to-Scope (Combined Pass / Estimate / Approval Gate)</td>
+                    <td>Meeting-to-Scope (Pass / Est / Approval / P50)</td>
                     <td>
-                      {combinedScope
-                        ? `${(combinedScope.passRate * 100).toFixed(1)}% (${combinedScope.passedCases}/${combinedScope.totalCases}) / ${((combinedScope.estimateValidityAvg ?? 0) * 100).toFixed(0)}% / ${((combinedScope.humanApprovalAvg ?? 0) * 100).toFixed(0)}%`
+                      {primarySnapshot.scopeCombined
+                        ? `${(primarySnapshot.scopeCombined.passRate * 100).toFixed(1)}% (${primarySnapshot.scopeCombined.passedCases}/${primarySnapshot.scopeCombined.totalCases}) / ${((primarySnapshot.scopeCombined.estimateValidityAvg ?? 0) * 100).toFixed(0)}% / ${((primarySnapshot.scopeCombined.humanApprovalAvg ?? 0) * 100).toFixed(0)}% / ${primarySnapshot.scopeLatencyP50Ms?.toFixed(0) ?? "N/A"} ms`
                         : "N/A"}
                     </td>
+                    <td>
+                      {secondarySnapshot.scopeCombined
+                        ? `${(secondarySnapshot.scopeCombined.passRate * 100).toFixed(1)}% (${secondarySnapshot.scopeCombined.passedCases}/${secondarySnapshot.scopeCombined.totalCases}) / ${((secondarySnapshot.scopeCombined.estimateValidityAvg ?? 0) * 100).toFixed(0)}% / ${((secondarySnapshot.scopeCombined.humanApprovalAvg ?? 0) * 100).toFixed(0)}% / ${secondarySnapshot.scopeLatencyP50Ms?.toFixed(0) ?? "N/A"} ms`
+                        : "N/A"}
+                    </td>
+                    <td className="metric-label">Skipped (20 RPD quota)</td>
                     <td className="metric-label">Not Run</td>
                   </tr>
                   <tr>
                     <td>Token Usage &amp; Estimated Cost (USD)</td>
                     <td className="metric-label">
-                      {formatNullableCost(kbLatest?.token_usage.estimated_cost_usd)}
+                      {formatNullableCost(primarySnapshot.kbLatest?.token_usage.estimated_cost_usd)}
+                    </td>
+                    <td className="metric-label">
+                      {formatNullableCost(secondarySnapshot.kbLatest?.token_usage.estimated_cost_usd)}
+                    </td>
+                    <td className="metric-label">
+                      {formatNullableCost(flashQuotaSnapshot.kbLatest?.token_usage.estimated_cost_usd)}
                     </td>
                     <td className="metric-label">Not Run</td>
                   </tr>

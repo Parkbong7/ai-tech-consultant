@@ -17,6 +17,8 @@ Independent FastAPI service that converts client discovery meeting transcripts i
   - `POST /api/scope/analyze-requirements`
   - `POST /api/scope/generate-proposal`
   - `POST /api/scope/analyze-follow-up`
+  - `GET /api/scope/proposals`, `GET /api/scope/proposals/{proposal_id}`
+  - `POST /api/scope/proposals/{proposal_id}/decision`, `GET /api/scope/proposals/{proposal_id}/decisions` (`approved`, `changes_requested`, `rejected`; client sending disabled)
 
 ## Running Locally
 

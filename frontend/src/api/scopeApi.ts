@@ -5,6 +5,8 @@ import type {
   FollowUpSampleCase,
   GenerateProposalResponse,
   MeetingTranscriptInput,
+  ProposalDecisionRecord,
+  ProposalDecisionRequest,
   ProposalListResponse,
   RequirementAnalysisResult,
 } from "../types/api";
@@ -47,6 +49,27 @@ export const scopeApi = {
       body: payload,
       timeoutMs: 150_000,
     });
+  },
+
+  submitProposalDecision(
+    proposalId: string,
+    payload: ProposalDecisionRequest,
+  ): Promise<ProposalDecisionRecord> {
+    return apiRequest<ProposalDecisionRecord>(
+      `${SCOPE_BASE}/api/scope/proposals/${encodeURIComponent(proposalId)}/decision`,
+      {
+        method: "POST",
+        body: payload,
+        timeoutMs: 15_000,
+      },
+    );
+  },
+
+  getProposalDecisions(proposalId: string): Promise<ProposalDecisionRecord[]> {
+    return apiRequest<ProposalDecisionRecord[]>(
+      `${SCOPE_BASE}/api/scope/proposals/${encodeURIComponent(proposalId)}/decisions`,
+      { timeoutMs: 8_000 },
+    );
   },
 
   async getSampleMeetings(): Promise<MeetingTranscriptInput[]> {

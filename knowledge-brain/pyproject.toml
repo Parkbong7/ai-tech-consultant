@@ -13,6 +13,8 @@ dependencies = [
     "lxml>=5.0.0",
     "chromadb>=1.0.0",
     "sentence-transformers>=3.0.0",
+    "Pillow>=10.0.0",
+    "rapidocr-onnxruntime>=1.2.0",
 ]
 
 [project.optional-dependencies]

@@ -1,0 +1,39 @@
+name: Daily Knowledge Brain Sitemap Sync
+
+on:
+  schedule:
+    # Runs daily at 02:00 UTC to detect sitemap additions, SHA-256 content diffs, and deletions.
+    - cron: "0 2 * * *"
+  workflow_dispatch:
+    inputs:
+      max_articles:
+        description: "Optional batch cap (blank for full sitemap)"
+        required: false
+        default: "50"
+
+jobs:
+  daily-sync:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: .
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Knowledge Brain sync dependencies
+        run: python -m pip install --upgrade pip httpx pydantic python-dotenv lxml fastapi
+
+      - name: Run idempotent sitemap change detection & tombstone check
+        run: |
+          if [ -n "${{ github.event.inputs.max_articles }}" ]; then
+            python scripts/daily_sitemap_sync.py --direct --max-articles "${{ github.event.inputs.max_articles }}"
+          else
+            python scripts/daily_sitemap_sync.py --direct
+          fi

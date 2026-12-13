@@ -18,7 +18,7 @@ Production-oriented multi-module engineering platform consisting of three indepe
 
 ## Prerequisites (Local One-Command Startup)
 
-- **Python 3.11+** with dependencies installed (`knowledge-brain` and `meeting-to-scope`, including `uvicorn`, `fastapi`, `httpx`, `sentence-transformers`, `chromadb`, `google-genai`)
+- **Python 3.11+** with dependencies installed (`knowledge-brain` and `meeting-to-scope`, including `uvicorn`, `fastapi`, `httpx`, `sentence-transformers`, `chromadb`, `google-genai`, `rapidocr-onnxruntime`, `Pillow`)
 - **Node.js 22+** & `npm` with `node_modules` installed in `inbox-agent/` and `frontend/`
 - Root `.env` configured from `.env.example` (e.g., `LLM_PROVIDER=gemini`, `GEMINI_API_KEY=...`, `GEMINI_MODEL=gemini-3.5-flash-lite`)
 
@@ -57,6 +57,13 @@ pytest tests/evals/test_eval_framework.py tests/integration -v
 npm --prefix frontend run build
 npm --prefix frontend test
 
-# Evaluation runner (see EVALS.md for measured results)
+# Evaluation runner & idempotent daily sitemap sync (see EVALS.md / DESIGN.md)
 python -m tests.evals.runner --task all --mode mock --limit 5
+python scripts/daily_sitemap_sync.py --direct --max-articles 25
 ```
+
+## Documentation & Demo Guides
+- [DESIGN.md](DESIGN.md) — System architecture, data tiers, safety gates, and known gaps
+- [EVALS.md](EVALS.md) — Datasets, metrics, two-model live Gemini comparison (`3.5-flash-lite` vs `3.1-flash-lite`), and Claude status
+- [AI_LOG.md](AI_LOG.md) — Engineering log and AI pair-programming verification notes
+- [docs/demo-script.md](docs/demo-script.md) & [docs/meeting-roleplay-scripts.md](docs/meeting-roleplay-scripts.md) — <=10 min walkthrough and written meeting scripts (no recordings exist)

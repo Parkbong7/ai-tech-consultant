@@ -27,11 +27,16 @@ export function partitionEvalRuns(runs: EvalRunReport[]): {
   return { liveRuns, mockRuns };
 }
 
-export function combineScopeLiveRuns(liveRuns: EvalRunReport[]): CombinedScopeSummary | null {
-  const scopeRuns = liveRuns.filter((r) => Boolean(r.tasks.meeting_to_scope));
+export function combineScopeLiveRuns(
+  liveRuns: EvalRunReport[],
+  modelFilter?: string,
+): CombinedScopeSummary | null {
+  const scopeRuns = liveRuns.filter(
+    (r) => Boolean(r.tasks.meeting_to_scope) && (!modelFilter || r.model === modelFilter),
+  );
   if (scopeRuns.length === 0) return null;
 
-  // Use the latest two non-overlapping runs if multiple subset runs exist, or sum distinct cases by case_id.
+  // Sum distinct cases by case_id (oldest-to-newest preserves subset combination deterministically).
   const seenCases = new Map<string, EvalCaseResult>();
   const runIds: string[] = [];
 
@@ -72,6 +77,42 @@ export function combineScopeLiveRuns(liveRuns: EvalRunReport[]): CombinedScopeSu
     estimateValidityAvg: avgScore("estimate_validity"),
     humanApprovalAvg: avgScore("human_approval_enforcement"),
     runIds,
+  };
+}
+
+export interface ModelBenchmarkSnapshot {
+  model: string;
+  runsCount: number;
+  kbLatest?: EvalRunReport["tasks"]["knowledge_brain"];
+  inboxLatest?: EvalRunReport["tasks"]["inbox_agent"];
+  scopeCombined: CombinedScopeSummary | null;
+  scopeLatencyP50Ms: number | null;
+}
+
+export function buildModelComparisonSnapshot(
+  liveRuns: EvalRunReport[],
+  model: string,
+): ModelBenchmarkSnapshot {
+  const modelRuns = liveRuns.filter((r) => r.model === model);
+  const pickLatest = (taskKey: "knowledge_brain" | "inbox_agent" | "meeting_to_scope") => {
+    const matching = modelRuns
+      .filter((r) => Boolean(r.tasks[taskKey]))
+      .sort((a, b) => b.generated_at.localeCompare(a.generated_at));
+    return matching[0]?.tasks[taskKey];
+  };
+
+  const scopeCombined = combineScopeLiveRuns(modelRuns, model);
+  const scopeRuns = modelRuns
+    .filter((r) => Boolean(r.tasks.meeting_to_scope))
+    .sort((a, b) => b.generated_at.localeCompare(a.generated_at));
+
+  return {
+    model,
+    runsCount: modelRuns.length,
+    kbLatest: pickLatest("knowledge_brain"),
+    inboxLatest: pickLatest("inbox_agent"),
+    scopeCombined,
+    scopeLatencyP50Ms: scopeRuns[0]?.tasks.meeting_to_scope?.latency.p50_ms ?? null,
   };
 }
 

@@ -188,3 +188,119 @@ def test_list_saved_proposals_endpoint(monkeypatch: pytest.MonkeyPatch, tmp_path
 
     missing_detail = client.get("/api/scope/proposals/PROP-UNKNOWN-999")
     assert missing_detail.status_code == 404
+
+
+def test_human_proposal_review_decision_persistence_and_auto_send_disabled(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path,
+) -> None:
+    from datetime import datetime, timezone
+    from app.models.scope import (
+        ClientProposal,
+        ExtractedRequirement,
+        GenerateProposalResponse,
+        RequirementAnalysisResult,
+    )
+    from app.storage.proposal_store import ProposalStore
+
+    store = ProposalStore(tmp_path / "review_proposals")
+    monkeypatch.setattr("app.api.routes.get_proposal_store", lambda: store)
+    client = TestClient(app)
+
+    store.save(
+        GenerateProposalResponse(
+            meeting_id="mtg-rev-1",
+            original_transcript="Need CSV import.",
+            extracted_requirements=RequirementAnalysisResult(
+                meeting_id="mtg-rev-1",
+                client_name="Northstar",
+                meeting_title="Discovery",
+                original_transcript="Need CSV import.",
+                summary="CSV import",
+                requirements=[
+                    ExtractedRequirement(
+                        requirement_id="REQ-001",
+                        title="CSV Import",
+                        description="Import members via CSV",
+                        priority="must_have",
+                    )
+                ],
+                provider="mock",
+                model="mock-v1",
+                analyzed_at=datetime.now(timezone.utc),
+            ),
+            proposal=ClientProposal(
+                proposal_id="PROP-REV-TEST-1",
+                meeting_id="mtg-rev-1",
+                client_name="Northstar",
+                project_overview="Overview",
+                proposed_solution="Solution",
+                estimated_development_effort="2 to 4 hours",
+                total_min_hours=2.0,
+                total_max_hours=4.0,
+                generated_at=datetime.now(timezone.utc),
+            ),
+        )
+    )
+
+    # Unknown proposal returns 404
+    assert (
+        client.post(
+            "/api/scope/proposals/PROP-DOES-NOT-EXIST/decision",
+            json={"decision": "approved"},
+        ).status_code
+        == 404
+    )
+
+    # Request changes -> persisted cleanly
+    chg_res = client.post(
+        "/api/scope/proposals/PROP-REV-TEST-1/decision",
+        json={
+            "decision": "changes_requested",
+            "reviewer": "Alice Reviewer",
+            "reviewer_notes": "Clarify CSV column mapping hours.",
+        },
+    )
+    assert chg_res.status_code == 200
+    assert chg_res.json()["approval_status"] == "changes_requested"
+    assert chg_res.json()["auto_send_enabled"] is False
+
+    # Approve -> persisted and auto_send_enabled remains False
+    app_res = client.post(
+        "/api/scope/proposals/PROP-REV-TEST-1/decision",
+        json={
+            "decision": "approved",
+            "reviewer": "Alice Reviewer",
+            "reviewer_notes": "Approved for manual delivery.",
+        },
+    )
+    assert app_res.status_code == 200
+    assert app_res.json()["approval_status"] == "approved"
+    assert app_res.json()["auto_send_enabled"] is False
+
+    # Reject -> supported too
+    rej_res = client.post(
+        "/api/scope/proposals/PROP-REV-TEST-1/decision",
+        json={"decision": "rejected", "reviewer": "Bob Lead", "reviewer_notes": "Out of budget."},
+    )
+    assert rej_res.status_code == 200
+    assert rej_res.json()["approval_status"] == "rejected"
+    assert rej_res.json()["auto_send_enabled"] is False
+
+    # Verify history and reload persistence via fresh ProposalStore
+    reloaded = ProposalStore(tmp_path / "review_proposals")
+    stored = reloaded.get("PROP-REV-TEST-1")
+    assert stored is not None
+    assert stored.proposal.approval_status == "rejected"
+    assert stored.proposal.auto_send_enabled is False
+
+    hist_res = client.get("/api/scope/proposals/PROP-REV-TEST-1/decisions")
+    assert hist_res.status_code == 200
+    assert [d["approval_status"] for d in hist_res.json()] == [
+        "changes_requested",
+        "approved",
+        "rejected",
+    ]
+    summaries = client.get("/api/scope/proposals").json()["proposals"]
+    assert summaries[0]["approval_status"] == "rejected"
+    assert summaries[0]["latest_decision"]["reviewer"] == "Bob Lead"

@@ -239,3 +239,24 @@ def test_retries_resumable_checkpoint_and_robots_skip(
     assert resumed_run.failed_count == 1  # u3 still has missing content
     assert u3 in resumed_run.failed_urls
     assert "Scrape run" in caplog.text
+
+
+def test_vision_processor_reports_ocr_capability_honestly_without_not_implemented() -> None:
+    from app.processing.vision_processor import VisionProcessor
+
+    processor = VisionProcessor()
+    result = asyncio.run(
+        processor.interpret(
+            image_id="img-1",
+            article_id="art-1",
+            source_url="https://docs.example.test/a1",
+            image_url="https://docs.example.test/shot.png",
+            alt_text="Admin DNS settings screenshot",
+            caption="Domain Manager tab",
+        )
+    )
+    assert result.image_id == "img-1"
+    assert result.article_id == "art-1"
+    assert "Admin DNS settings screenshot" in result.summary
+    assert result.ocr_status in {"metadata_only", "unavailable"}
+    assert result.extracted_text is None

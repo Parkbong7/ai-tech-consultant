@@ -1,11 +1,19 @@
+from contextlib import asynccontextmanager
 import os
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.routes import router
+from app.api.routes import get_knowledge_client, router
 
-app = FastAPI(title="Meeting-to-Scope Multi-Agent System", version="0.1.0")
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    yield
+    await get_knowledge_client().aclose()
+
+
+app = FastAPI(title="Meeting-to-Scope Multi-Agent System", version="0.1.0", lifespan=lifespan)
 
 _cors_origins = [
     origin.strip()

@@ -8,6 +8,8 @@ class ChunkImageMetadata(BaseModel):
     image_url: str
     alt_text: str = ""
     local_path: str | None = None
+    ocr_status: str | None = None
+    ocr_text: str | None = None
 
 
 class ArticleChunk(BaseModel):

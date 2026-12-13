@@ -204,3 +204,14 @@ def test_fastapi_ingestion_endpoints(tmp_path: Path, monkeypatch) -> None:
     cp_res = client.get(f"/api/v1/ingestion/checkpoints/{body['run_id']}")
     assert cp_res.status_code == 200
     assert cp_res.json()["status"] == "completed"
+
+    # Repeat invocation is idempotent: no duplicate articles and zero unwanted churn
+    repeat_res = client.post("/api/v1/ingestion/sync", json={"max_articles": 5, "batch_size": 2})
+    assert repeat_res.status_code == 200
+    repeat_body = repeat_res.json()
+    assert repeat_body["status"] == "completed"
+    assert repeat_body["sitemap_changed"] is False
+    assert repeat_body["new_articles"] == []
+    assert repeat_body["updated_articles"] == []
+    assert len(repeat_body["unchanged_articles"]) == 5
+    assert len(client.get("/api/v1/ingestion/articles").json()) == 5

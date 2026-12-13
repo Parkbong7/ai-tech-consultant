@@ -7,5 +7,23 @@
     "participants": ["Alice Chen (Client VP)", "David Park (Tech Consultant)"],
     "transcript_text": "David: Thanks for joining today, Alice. What are your main goals for launching on Brilliant Directories?\nAlice: First, we are migrating 8,500 existing business listings from WordPress, so we must import members and a 3-level category hierarchy via CSV without losing SEO rankings.\nDavid: Got it. Any URL changes during migration?\nAlice: Yes, roughly 300 legacy URLs are changing, so we need 301 permanent redirects set up cleanly.\nDavid: Any custom branding or email needs?\nAlice: We want custom CSS overrides for our header and footer, plus support@northstardir.com configured on our custom domain. Also, we'd love an integration with our internal HubSpot CRM later if possible, though that's nice-to-have for Phase 2. One open question on our side is whether we need SSO for member logins.",
     "notes": "Initial Phase 1 discovery meeting sample."
+  },
+  {
+    "meeting_id": "mtg-002",
+    "client_name": "HarborHealth Practitioner Network",
+    "meeting_title": "Discovery Call: Paid Tiers, Search Filters & Email Auth",
+    "meeting_date": "2026-12-11",
+    "participants": ["Dr. Priya Nair (Operations Director)", "David Park (Tech Consultant)"],
+    "transcript_text": "David: Welcome, Dr. Nair. Walk us through what your practitioner directory needs for launch.\nPriya: We need two paid membership plans billed monthly and annually using Stripe, where premium practitioners can list up to five clinic locations while basic members list one.\nDavid: How should patients search for practitioners?\nPriya: Visitors need search filtering by specialty, insurance accepted, and ZIP code radius. Also, our automated welcome emails keep landing in spam on old tools, so we must configure custom domain email authentication like SPF and DKIM properly.\nDavid: Any external system integrations required in Phase 1?\nPriya: We want real-time two-way patient appointment sync with our Epic EHR database, and we are still undecided whether directory listings should appear publicly before manual admin approval.",
+    "notes": "Discovery meeting 2 role-play script (paid memberships, search filters, SPF/DKIM, unsupported Epic EHR sync)."
+  },
+  {
+    "meeting_id": "mtg-003",
+    "client_name": "MetroChamber Alliance",
+    "meeting_title": "Discovery Call: Events, Member Verification & Mobile App Ambiguity",
+    "meeting_date": "2026-12-12",
+    "participants": ["Marcus Brooks (Executive Director)", "Elena Ortiz (Program Manager)", "David Park (Tech Consultant)"],
+    "transcript_text": "David: Marcus and Elena, what are the top priorities for MetroChamber's new directory?\nMarcus: Local chambers host weekly networking events, so members need to publish events and offer discount promo codes on paid ticket checkouts.\nElena: We also want a badge system to verify active chamber members and let paid sponsors display banner ads across category pages.\nDavid: Are there any custom engineering or mobile expectations?\nMarcus: Right now web mobile responsiveness is mandatory, though our board asked about launching a dedicated offline-capable iOS and Android app synced with our SAP ERP general ledger. We aren't sure yet whether SAP needs automated nightly SFTP exports or just manual CSV billing reports.",
+    "notes": "Discovery meeting 3 role-play script (events/promo codes, verification/banners, unsupported offline mobile app & SAP ambiguity)."
   }
 ]

@@ -10,6 +10,7 @@ import type {
   ScopeChangeItem,
 } from "../src/types/api.ts";
 import {
+  buildModelComparisonSnapshot,
   combineScopeLiveRuns,
   extractFailedCases,
   formatNullableCost,
@@ -242,12 +243,19 @@ describe("Stage 3 Evaluation Dashboard Helpers", () => {
     assert.equal(liveRuns.length, 2);
     assert.equal(mockRuns.length, 1);
 
-    const combined = combineScopeLiveRuns(liveRuns);
+    const combined = combineScopeLiveRuns(liveRuns, "gemini-3.5-flash-lite");
     assert.ok(combined);
     assert.equal(combined.totalCases, 2);
     assert.equal(combined.passedCases, 1);
     assert.equal(combined.passRate, 0.5);
     assert.equal(combined.humanApprovalAvg, 1.0);
+
+    const primarySnap = buildModelComparisonSnapshot(liveRuns, "gemini-3.5-flash-lite");
+    assert.equal(primarySnap.runsCount, 2);
+    assert.equal(primarySnap.scopeCombined?.totalCases, 2);
+    const otherSnap = buildModelComparisonSnapshot(liveRuns, "gemini-3.1-flash-lite");
+    assert.equal(otherSnap.runsCount, 0);
+    assert.equal(otherSnap.scopeCombined, null);
 
     const failed = extractFailedCases(runs[1]);
     assert.equal(failed.length, 1);
@@ -255,5 +263,71 @@ describe("Stage 3 Evaluation Dashboard Helpers", () => {
 
     assert.equal(formatNullableCost(null), "Unavailable (not exposed)");
     assert.equal(formatNullableCost(0.0125), "$0.012500");
+  });
+
+  it("submits and retrieves proposal review decisions without auto-sending", async () => {
+    const originalFetch = globalThis.fetch;
+    const requests: Array<{ url: string; method?: string; body?: string }> = [];
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      requests.push({
+        url,
+        method: init?.method,
+        body: typeof init?.body === "string" ? init.body : undefined,
+      });
+      if (init?.method === "POST") {
+        return new Response(
+          JSON.stringify({
+            decision_id: "DEC-1001",
+            proposal_id: "PROP-REV-100",
+            approval_status: "approved",
+            reviewer: "Lead Consultant",
+            reviewer_notes: "Looks accurate.",
+            decided_at: "2026-12-12T22:00:00Z",
+            auto_send_enabled: false,
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      }
+      return new Response(
+        JSON.stringify([
+          {
+            decision_id: "DEC-1001",
+            proposal_id: "PROP-REV-100",
+            approval_status: "approved",
+            reviewer: "Lead Consultant",
+            reviewer_notes: "Looks accurate.",
+            decided_at: "2026-12-12T22:00:00Z",
+            auto_send_enabled: false,
+          },
+        ]),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      );
+    }) as typeof fetch;
+
+    try {
+      const saved = await apiRequest<{ approval_status: string; auto_send_enabled: boolean }>(
+        "http://localhost:8003/api/scope/proposals/PROP-REV-100/decision",
+        {
+          method: "POST",
+          body: {
+            decision: "approved",
+            reviewer: "Lead Consultant",
+            reviewer_notes: "Looks accurate.",
+          },
+        },
+      );
+      assert.equal(saved.approval_status, "approved");
+      assert.equal(saved.auto_send_enabled, false);
+
+      const history = await apiRequest<Array<{ decision_id: string }>>(
+        "http://localhost:8003/api/scope/proposals/PROP-REV-100/decisions",
+      );
+      assert.equal(history.length, 1);
+      assert.equal(history[0].decision_id, "DEC-1001");
+      assert.equal(requests.length, 2);
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
   });
 });

@@ -10,13 +10,15 @@ from app.providers.llm.gemini import GeminiLLMProvider
 from app.providers.llm.mock import MockLLMProvider
 
 
+@lru_cache(maxsize=4)
+def _cached_gemini_llm(api_key: str, model_name: str) -> GeminiLLMProvider:
+    return GeminiLLMProvider(api_key=api_key, model_name=model_name)
+
+
 def get_llm_provider(app_settings: Settings = settings) -> LLMProvider:
     provider = app_settings.llm_provider.strip().lower()
     if provider == "gemini":
-        return GeminiLLMProvider(
-            api_key=app_settings.gemini_api_key,
-            model_name=app_settings.gemini_model,
-        )
+        return _cached_gemini_llm(app_settings.gemini_api_key, app_settings.gemini_model)
     if provider == "claude":
         return ClaudeLLMProvider(api_key=app_settings.anthropic_api_key)
     return MockLLMProvider()

@@ -21,6 +21,7 @@ from app.ingestion.retry import RetryConfig
 from app.ingestion.scraper import ArticleScraper, ImageFetchSkipped, RobotsBlockedError
 from app.processing.image_linker import ImageLinker, should_download_image
 from app.processing.parser import ArticleHtmlParser, _parse_datetime
+from app.processing.vision_processor import VisionProcessor
 from app.schemas.article import ArticleImageReference, ProcessedArticle
 from app.schemas.ingestion import DiscoveredUrlsDocument, SitemapEntry
 
@@ -47,6 +48,7 @@ class ArticleScrapeConfig:
     max_images_per_article: int = settings.max_images_per_article
     max_image_bytes: int = settings.max_image_bytes
     download_images: bool = True
+    enable_image_ocr: bool = True
 
 
 class ArticleScrapeRequest(BaseModel):
@@ -110,6 +112,7 @@ class ArticleScrapingPipeline:
         )
         self.parser = ArticleHtmlParser()
         self.image_linker = ImageLinker(app_settings.images_dir, app_settings.data_dir)
+        self.vision_processor = VisionProcessor()
         self.checkpoint_store = CheckpointStore(app_settings.sync_dir)
 
     def _load_discovered(self) -> DiscoveredUrlsDocument:
@@ -168,6 +171,21 @@ class ArticleScrapingPipeline:
                     content=img_bytes,
                 )
                 downloaded_count += 1
+                ocr_status: str | None = None
+                ocr_text: str | None = None
+                if self.config.enable_image_ocr:
+                    vision = await self.vision_processor.interpret(
+                        image_id=ref.image_id,
+                        article_id=article_id,
+                        source_url=source_url,
+                        image_url=ref.image_url,
+                        image_bytes=img_bytes,
+                        content_type=content_type,
+                        alt_text=ref.alt_text,
+                        caption=ref.caption,
+                    )
+                    ocr_status = vision.ocr_status
+                    ocr_text = vision.extracted_text if vision.ocr_status == "extracted" else None
                 references.append(
                     ref.model_copy(
                         update={
@@ -175,6 +193,8 @@ class ArticleScrapingPipeline:
                             "downloaded": True,
                             "content_type": content_type,
                             "byte_size": len(img_bytes),
+                            "ocr_status": ocr_status,
+                            "ocr_text": ocr_text,
                         }
                     )
                 )

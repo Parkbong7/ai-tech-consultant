@@ -39,6 +39,8 @@ class ArticleImageReference(BaseModel):
     content_type: str | None = None
     byte_size: int | None = None
     skipped_reason: str | None = None
+    ocr_status: str | None = None
+    ocr_text: str | None = None
 
 
 class ProcessedArticle(BaseModel):

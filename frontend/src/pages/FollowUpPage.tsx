@@ -1,11 +1,20 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 
 import { scopeApi } from "../api/scopeApi";
-import { ErrorAlert, LoadingState, StatusBadge, type BadgeVariant } from "../components";
+import {
+  ErrorAlert,
+  LoadingState,
+  ProposalReviewPanel,
+  StatusBadge,
+  approvalBadgeVariant,
+  formatApprovalStatusLabel,
+  type BadgeVariant,
+} from "../components";
 import type {
   FollowUpAnalysisResponse,
   FollowUpSampleCase,
   GenerateProposalResponse,
+  ProposalDecisionRecord,
   SavedProposalSummary,
 } from "../types/api";
 import {
@@ -224,7 +233,10 @@ export function FollowUpPage() {
               <div className="card-elevated" style={{ display: "flex", flexDirection: "column", gap: "0.25rem" }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                   <span className="mono">{selectedBaseline.proposal.proposal_id}</span>
-                  <StatusBadge variant="warn" label={selectedBaseline.proposal.approval_status} />
+                  <StatusBadge
+                    variant={approvalBadgeVariant(selectedBaseline.proposal.approval_status)}
+                    label={formatApprovalStatusLabel(selectedBaseline.proposal.approval_status)}
+                  />
                 </div>
                 <div style={{ fontSize: "0.84rem" }}>
                   <strong>Meeting ID:</strong> <span className="mono">{selectedBaseline.meeting_id}</span> ·{" "}
@@ -355,7 +367,13 @@ export function FollowUpPage() {
       </form>
 
       {analyzeError && <ErrorAlert title="Follow-up Analysis Error" message={analyzeError} />}
-      {analyzing && <LoadingState lines={5} label="Analyzing follow-up scope changes" />}
+      {analyzing && (
+        <LoadingState
+          lines={5}
+          label="Analyzing Follow-Up Scope Changes"
+          detail="Comparing baseline requirements -> Researching modified/new asks in Knowledge Brain -> Recalculating deterministic hour deltas..."
+        />
+      )}
 
       {/* Follow-up Results */}
       {result && groupedComparisons && coverageCounts && (
@@ -367,8 +385,30 @@ export function FollowUpPage() {
               {String(result.revised_proposal.requires_human_approval)} · auto_send_enabled=
               {String(result.revised_proposal.auto_send_enabled)}
             </div>
-            <StatusBadge variant="warn" label="Pending Human Approval" />
+            <StatusBadge
+              variant={approvalBadgeVariant(result.revised_proposal.approval_status)}
+              label={formatApprovalStatusLabel(result.revised_proposal.approval_status)}
+            />
           </div>
+
+          <ProposalReviewPanel
+            proposalId={result.revised_proposal.proposal_id}
+            approvalStatus={result.revised_proposal.approval_status}
+            title="Revised Proposal Human Review Decision"
+            onDecisionRecorded={(record: ProposalDecisionRecord) => {
+              setResult((prev) =>
+                prev && prev.revised_proposal.proposal_id === record.proposal_id
+                  ? {
+                      ...prev,
+                      revised_proposal: {
+                        ...prev.revised_proposal,
+                        approval_status: record.approval_status,
+                      },
+                    }
+                  : prev,
+              );
+            }}
+          />
 
           {/* Deterministic Revised Estimate Cards */}
           <section className="grid-4">

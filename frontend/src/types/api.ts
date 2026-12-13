@@ -272,6 +272,30 @@ export interface DeveloperEstimate {
   uncertainties: string[];
 }
 
+export type ProposalApprovalStatus =
+  | "pending_human_approval"
+  | "approved"
+  | "changes_requested"
+  | "rejected";
+
+export type ProposalDecisionType = "approved" | "changes_requested" | "rejected";
+
+export interface ProposalDecisionRequest {
+  decision: ProposalDecisionType;
+  reviewer?: string | null;
+  reviewer_notes?: string | null;
+}
+
+export interface ProposalDecisionRecord {
+  decision_id: string;
+  proposal_id: string;
+  approval_status: ProposalApprovalStatus;
+  reviewer: string;
+  reviewer_notes: string | null;
+  decided_at: string;
+  auto_send_enabled: false;
+}
+
 export interface ClientProposal {
   proposal_id: string;
   meeting_id: string;
@@ -316,9 +340,10 @@ export interface SavedProposalSummary {
   requirements_count: number;
   total_min_hours: number;
   total_max_hours: number;
-  approval_status: ClientProposal["approval_status"];
+  approval_status: ProposalApprovalStatus;
   requires_human_approval: true;
   auto_send_enabled: false;
+  latest_decision?: ProposalDecisionRecord | null;
   generated_at: string;
 }
 

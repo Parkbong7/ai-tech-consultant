@@ -1,4 +1,6 @@
+import asyncio
 from typing import Any, Literal
+from weakref import WeakKeyDictionary
 
 import httpx
 from pydantic import BaseModel, Field
@@ -79,6 +81,7 @@ class KnowledgeBrainClient:
         base_url: str | None = None,
         *,
         timeout_seconds: float | None = None,
+        health_timeout_seconds: float = 3.0,
         transport: httpx.AsyncBaseTransport | None = None,
     ) -> None:
         self.base_url = (base_url or settings.knowledge_brain_api_url).rstrip("/")
@@ -87,7 +90,31 @@ class KnowledgeBrainClient:
             if timeout_seconds is not None
             else settings.knowledge_brain_timeout_seconds
         )
+        self.health_timeout_seconds = min(self.timeout_seconds, max(0.5, health_timeout_seconds))
         self.transport = transport
+        self._clients_by_loop: WeakKeyDictionary[asyncio.AbstractEventLoop, httpx.AsyncClient] = (
+            WeakKeyDictionary()
+        )
+
+    def _get_client(self) -> tuple[httpx.AsyncClient, bool]:
+        """Return a pooled AsyncClient per running event loop when using live HTTP transport."""
+        if self.transport is not None:
+            return httpx.AsyncClient(transport=self.transport, timeout=httpx.Timeout(self.timeout_seconds)), True
+        loop = asyncio.get_running_loop()
+        client = self._clients_by_loop.get(loop)
+        if client is None or client.is_closed:
+            client = httpx.AsyncClient(
+                timeout=httpx.Timeout(self.timeout_seconds),
+                limits=httpx.Limits(max_connections=20, max_keepalive_connections=10),
+            )
+            self._clients_by_loop[loop] = client
+        return client, False
+
+    async def aclose(self) -> None:
+        for client in list(self._clients_by_loop.values()):
+            if not client.is_closed:
+                await client.aclose()
+        self._clients_by_loop.clear()
 
     async def _request_json(
         self,
@@ -95,20 +122,25 @@ class KnowledgeBrainClient:
         path: str,
         *,
         json_body: dict[str, Any] | None = None,
+        timeout_seconds: float | None = None,
     ) -> Any:
         url = f"{self.base_url}{path}"
-        timeout = httpx.Timeout(self.timeout_seconds)
+        effective_timeout = timeout_seconds if timeout_seconds is not None else self.timeout_seconds
+        timeout = httpx.Timeout(effective_timeout)
+        client, should_close = self._get_client()
         try:
-            async with httpx.AsyncClient(transport=self.transport, timeout=timeout) as client:
-                response = await client.request(method, url, json=json_body)
+            response = await client.request(method, url, json=json_body, timeout=timeout)
         except httpx.TimeoutException as exc:
             raise KnowledgeBrainTimeoutError(
-                f"Knowledge Brain request timed out after {self.timeout_seconds}s ({path})."
+                f"Knowledge Brain request timed out after {effective_timeout}s ({path})."
             ) from exc
         except httpx.HTTPError as exc:
             raise KnowledgeBrainError(
                 f"Knowledge Brain request failed ({path}): {type(exc).__name__}"
             ) from exc
+        finally:
+            if should_close:
+                await client.aclose()
 
         if response.status_code >= 400:
             detail = response.text
@@ -133,7 +165,11 @@ class KnowledgeBrainClient:
             ) from exc
 
     async def health(self) -> KnowledgeHealthResponse:
-        data = await self._request_json("GET", "/api/knowledge/health")
+        data = await self._request_json(
+            "GET",
+            "/api/knowledge/health",
+            timeout_seconds=self.health_timeout_seconds,
+        )
         return KnowledgeHealthResponse.model_validate(data)
 
     async def search(self, query: str, *, top_k: int = 5) -> SearchResponse:

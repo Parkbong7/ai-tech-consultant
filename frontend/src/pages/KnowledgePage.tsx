@@ -194,7 +194,13 @@ export function KnowledgePage() {
           </form>
 
           {askError && <ErrorAlert title="Knowledge Brain Request Failed" message={askError} />}
-          {asking && <LoadingState lines={4} label="Generating grounded answer" />}
+          {asking && (
+            <LoadingState
+              lines={4}
+              label="Searching Knowledge Brain & Generating Grounded Answer"
+              detail="Retrieving relevant Brilliant Directories chunks from ChromaDB and synthesizing cited answer..."
+            />
+          )}
 
           {entries.length === 0 && !asking ? (
             <div className="card">

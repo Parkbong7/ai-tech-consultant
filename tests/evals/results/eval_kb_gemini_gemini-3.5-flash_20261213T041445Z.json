@@ -1,0 +1,518 @@
+{
+  "run_id": "eval_kb_gemini_gemini-3.5-flash_20261213T041445Z",
+  "generated_at": "2026-12-13T04:14:45.410981+00:00",
+  "execution_mode": "live_http",
+  "provider": "gemini",
+  "model": "gemini-3.5-flash",
+  "task_filter": "kb",
+  "claude_access_available": false,
+  "tasks": {
+    "knowledge_brain": {
+      "total_cases": 22,
+      "executed_successfully": 13,
+      "failed_cases": 9,
+      "passed_cases": 13,
+      "pass_rate": 0.5909,
+      "metrics": {
+        "answer_groundedness": 1.0,
+        "citation_correctness": 1.0,
+        "insufficient_evidence_accuracy": 1.0,
+        "mrr": 0.8846,
+        "precision_at_k": 0.2308,
+        "recall_at_k": 0.859
+      },
+      "latency": {
+        "count": 22,
+        "min_ms": 251.85,
+        "mean_ms": 5002.16,
+        "p50_ms": 4719.94,
+        "p95_ms": 6793.88,
+        "max_ms": 35692.17
+      },
+      "token_usage": {
+        "prompt_tokens": null,
+        "completion_tokens": null,
+        "total_tokens": null,
+        "estimated_cost_usd": null
+      }
+    }
+  },
+  "cases": {
+    "knowledge_brain": [
+      {
+        "case_id": "kb-eval-001",
+        "success": true,
+        "error": null,
+        "provider": "gemini",
+        "model": "gemini-3.5-flash",
+        "latency_ms": 35692.17,
+        "token_usage": {
+          "prompt_tokens": null,
+          "completion_tokens": null,
+          "total_tokens": null,
+          "estimated_cost_usd": null,
+          "availability": "unavailable"
+        },
+        "scores": {
+          "precision_at_k": 0.4,
+          "recall_at_k": 0.6667,
+          "mrr": 0.5,
+          "citation_correctness": 1.0,
+          "answer_groundedness": 1.0,
+          "insufficient_evidence_accuracy": 1.0,
+          "passed": true
+        }
+      },
+      {
+        "case_id": "kb-eval-002",
+        "success": true,
+        "error": null,
+        "provider": "gemini",
+        "model": "gemini-3.5-flash",
+        "latency_ms": 4952.08,
+        "token_usage": {
+          "prompt_tokens": null,
+          "completion_tokens": null,
+          "total_tokens": null,
+          "estimated_cost_usd": null,
+          "availability": "unavailable"
+        },
+        "scores": {
+          "precision_at_k": 0.2,
+          "recall_at_k": 1.0,
+          "mrr": 0.5,
+          "citation_correctness": 1.0,
+          "answer_groundedness": 1.0,
+          "insufficient_evidence_accuracy": 1.0,
+          "passed": true
+        }
+      },
+      {
+        "case_id": "kb-eval-003",
+        "success": true,
+        "error": null,
+        "provider": "gemini",
+        "model": "gemini-3.5-flash",
+        "latency_ms": 4812.9,
+        "token_usage": {
+          "prompt_tokens": null,
+          "completion_tokens": null,
+          "total_tokens": null,
+          "estimated_cost_usd": null,
+          "availability": "unavailable"
+        },
+        "scores": {
+          "precision_at_k": 0.2,
+          "recall_at_k": 1.0,
+          "mrr": 0.5,
+          "citation_correctness": 1.0,
+          "answer_groundedness": 1.0,
+          "insufficient_evidence_accuracy": 1.0,
+          "passed": true
+        }
+      },
+      {
+        "case_id": "kb-eval-004",
+        "success": true,
+        "error": null,
+        "provider": "gemini",
+        "model": "gemini-3.5-flash",
+        "latency_ms": 6325.14,
+        "token_usage": {
+          "prompt_tokens": null,
+          "completion_tokens": null,
+          "total_tokens": null,
+          "estimated_cost_usd": null,
+          "availability": "unavailable"
+        },
+        "scores": {
+          "precision_at_k": 0.2,
+          "recall_at_k": 1.0,
+          "mrr": 1.0,
+          "citation_correctness": 1.0,
+          "answer_groundedness": 1.0,
+          "insufficient_evidence_accuracy": 1.0,
+          "passed": true
+        }
+      },
+      {
+        "case_id": "kb-eval-005",
+        "success": true,
+        "error": null,
+        "provider": "gemini",
+        "model": "gemini-3.5-flash",
+        "latency_ms": 5780.4,
+        "token_usage": {
+          "prompt_tokens": null,
+          "completion_tokens": null,
+          "total_tokens": null,
+          "estimated_cost_usd": null,
+          "availability": "unavailable"
+        },
+        "scores": {
+          "precision_at_k": 0.2,
+          "recall_at_k": 1.0,
+          "mrr": 1.0,
+          "citation_correctness": 1.0,
+          "answer_groundedness": 1.0,
+          "insufficient_evidence_accuracy": 1.0,
+          "passed": true
+        }
+      },
+      {
+        "case_id": "kb-eval-006",
+        "success": true,
+        "error": null,
+        "provider": "gemini",
+        "model": "gemini-3.5-flash",
+        "latency_ms": 6107.19,
+        "token_usage": {
+          "prompt_tokens": null,
+          "completion_tokens": null,
+          "total_tokens": null,
+          "estimated_cost_usd": null,
+          "availability": "unavailable"
+        },
+        "scores": {
+          "precision_at_k": 0.2,
+          "recall_at_k": 1.0,
+          "mrr": 1.0,
+          "citation_correctness": 1.0,
+          "answer_groundedness": 1.0,
+          "insufficient_evidence_accuracy": 1.0,
+          "passed": true
+        }
+      },
+      {
+        "case_id": "kb-eval-007",
+        "success": true,
+        "error": null,
+        "provider": "gemini",
+        "model": "gemini-3.5-flash",
+        "latency_ms": 6634.01,
+        "token_usage": {
+          "prompt_tokens": null,
+          "completion_tokens": null,
+          "total_tokens": null,
+          "estimated_cost_usd": null,
+          "availability": "unavailable"
+        },
+        "scores": {
+          "precision_at_k": 0.2,
+          "recall_at_k": 1.0,
+          "mrr": 1.0,
+          "citation_correctness": 1.0,
+          "answer_groundedness": 1.0,
+          "insufficient_evidence_accuracy": 1.0,
+          "passed": true
+        }
+      },
+      {
+        "case_id": "kb-eval-008",
+        "success": true,
+        "error": null,
+        "provider": "gemini",
+        "model": "gemini-3.5-flash",
+        "latency_ms": 5885.0,
+        "token_usage": {
+          "prompt_tokens": null,
+          "completion_tokens": null,
+          "total_tokens": null,
+          "estimated_cost_usd": null,
+          "availability": "unavailable"
+        },
+        "scores": {
+          "precision_at_k": 0.2,
+          "recall_at_k": 0.5,
+          "mrr": 1.0,
+          "citation_correctness": 1.0,
+          "answer_groundedness": 1.0,
+          "insufficient_evidence_accuracy": 1.0,
+          "passed": true
+        }
+      },
+      {
+        "case_id": "kb-eval-009",
+        "success": true,
+        "error": null,
+        "provider": "gemini",
+        "model": "gemini-3.5-flash",
+        "latency_ms": 4123.83,
+        "token_usage": {
+          "prompt_tokens": null,
+          "completion_tokens": null,
+          "total_tokens": null,
+          "estimated_cost_usd": null,
+          "availability": "unavailable"
+        },
+        "scores": {
+          "precision_at_k": 0.2,
+          "recall_at_k": 1.0,
+          "mrr": 1.0,
+          "citation_correctness": 1.0,
+          "answer_groundedness": 1.0,
+          "insufficient_evidence_accuracy": 1.0,
+          "passed": true
+        }
+      },
+      {
+        "case_id": "kb-eval-010",
+        "success": true,
+        "error": null,
+        "provider": "gemini",
+        "model": "gemini-3.5-flash",
+        "latency_ms": 4626.98,
+        "token_usage": {
+          "prompt_tokens": null,
+          "completion_tokens": null,
+          "total_tokens": null,
+          "estimated_cost_usd": null,
+          "availability": "unavailable"
+        },
+        "scores": {
+          "precision_at_k": 0.2,
+          "recall_at_k": 1.0,
+          "mrr": 1.0,
+          "citation_correctness": 1.0,
+          "answer_groundedness": 1.0,
+          "insufficient_evidence_accuracy": 1.0,
+          "passed": true
+        }
+      },
+      {
+        "case_id": "kb-eval-011",
+        "success": true,
+        "error": null,
+        "provider": "gemini",
+        "model": "gemini-3.5-flash",
+        "latency_ms": 6767.51,
+        "token_usage": {
+          "prompt_tokens": null,
+          "completion_tokens": null,
+          "total_tokens": null,
+          "estimated_cost_usd": null,
+          "availability": "unavailable"
+        },
+        "scores": {
+          "precision_at_k": 0.2,
+          "recall_at_k": 0.5,
+          "mrr": 1.0,
+          "citation_correctness": 1.0,
+          "answer_groundedness": 1.0,
+          "insufficient_evidence_accuracy": 1.0,
+          "passed": true
+        }
+      },
+      {
+        "case_id": "kb-eval-012",
+        "success": true,
+        "error": null,
+        "provider": "gemini",
+        "model": "gemini-3.5-flash",
+        "latency_ms": 6795.27,
+        "token_usage": {
+          "prompt_tokens": null,
+          "completion_tokens": null,
+          "total_tokens": null,
+          "estimated_cost_usd": null,
+          "availability": "unavailable"
+        },
+        "scores": {
+          "precision_at_k": 0.2,
+          "recall_at_k": 0.5,
+          "mrr": 1.0,
+          "citation_correctness": 1.0,
+          "answer_groundedness": 1.0,
+          "insufficient_evidence_accuracy": 1.0,
+          "passed": true
+        }
+      },
+      {
+        "case_id": "kb-eval-013",
+        "success": false,
+        "error": "HTTPStatusError: Server error '502 Bad Gateway' for url 'http://127.0.0.1:18001/api/knowledge/ask'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/502",
+        "provider": "gemini",
+        "model": "gemini-3.5-flash",
+        "latency_ms": 808.16,
+        "token_usage": {
+          "prompt_tokens": null,
+          "completion_tokens": null,
+          "total_tokens": null,
+          "estimated_cost_usd": null,
+          "availability": "unavailable"
+        },
+        "scores": {
+          "passed": false
+        }
+      },
+      {
+        "case_id": "kb-eval-014",
+        "success": true,
+        "error": null,
+        "provider": "gemini",
+        "model": "gemini-3.5-flash",
+        "latency_ms": 5625.43,
+        "token_usage": {
+          "prompt_tokens": null,
+          "completion_tokens": null,
+          "total_tokens": null,
+          "estimated_cost_usd": null,
+          "availability": "unavailable"
+        },
+        "scores": {
+          "precision_at_k": 0.4,
+          "recall_at_k": 1.0,
+          "mrr": 1.0,
+          "citation_correctness": 1.0,
+          "answer_groundedness": 1.0,
+          "insufficient_evidence_accuracy": 1.0,
+          "passed": true
+        }
+      },
+      {
+        "case_id": "kb-eval-015",
+        "success": false,
+        "error": "HTTPStatusError: Server error '502 Bad Gateway' for url 'http://127.0.0.1:18001/api/knowledge/ask'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/502",
+        "provider": "gemini",
+        "model": "gemini-3.5-flash",
+        "latency_ms": 296.4,
+        "token_usage": {
+          "prompt_tokens": null,
+          "completion_tokens": null,
+          "total_tokens": null,
+          "estimated_cost_usd": null,
+          "availability": "unavailable"
+        },
+        "scores": {
+          "passed": false
+        }
+      },
+      {
+        "case_id": "kb-eval-016",
+        "success": false,
+        "error": "HTTPStatusError: Server error '502 Bad Gateway' for url 'http://127.0.0.1:18001/api/knowledge/ask'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/502",
+        "provider": "gemini",
+        "model": "gemini-3.5-flash",
+        "latency_ms": 251.85,
+        "token_usage": {
+          "prompt_tokens": null,
+          "completion_tokens": null,
+          "total_tokens": null,
+          "estimated_cost_usd": null,
+          "availability": "unavailable"
+        },
+        "scores": {
+          "passed": false
+        }
+      },
+      {
+        "case_id": "kb-eval-017",
+        "success": false,
+        "error": "HTTPStatusError: Server error '502 Bad Gateway' for url 'http://127.0.0.1:18001/api/knowledge/ask'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/502",
+        "provider": "gemini",
+        "model": "gemini-3.5-flash",
+        "latency_ms": 297.85,
+        "token_usage": {
+          "prompt_tokens": null,
+          "completion_tokens": null,
+          "total_tokens": null,
+          "estimated_cost_usd": null,
+          "availability": "unavailable"
+        },
+        "scores": {
+          "passed": false
+        }
+      },
+      {
+        "case_id": "kb-eval-018",
+        "success": false,
+        "error": "HTTPStatusError: Server error '502 Bad Gateway' for url 'http://127.0.0.1:18001/api/knowledge/ask'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/502",
+        "provider": "gemini",
+        "model": "gemini-3.5-flash",
+        "latency_ms": 1065.52,
+        "token_usage": {
+          "prompt_tokens": null,
+          "completion_tokens": null,
+          "total_tokens": null,
+          "estimated_cost_usd": null,
+          "availability": "unavailable"
+        },
+        "scores": {
+          "passed": false
+        }
+      },
+      {
+        "case_id": "kb-eval-019",
+        "success": false,
+        "error": "HTTPStatusError: Server error '502 Bad Gateway' for url 'http://127.0.0.1:18001/api/knowledge/ask'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/502",
+        "provider": "gemini",
+        "model": "gemini-3.5-flash",
+        "latency_ms": 421.12,
+        "token_usage": {
+          "prompt_tokens": null,
+          "completion_tokens": null,
+          "total_tokens": null,
+          "estimated_cost_usd": null,
+          "availability": "unavailable"
+        },
+        "scores": {
+          "passed": false
+        }
+      },
+      {
+        "case_id": "kb-eval-020",
+        "success": false,
+        "error": "HTTPStatusError: Server error '502 Bad Gateway' for url 'http://127.0.0.1:18001/api/knowledge/ask'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/502",
+        "provider": "gemini",
+        "model": "gemini-3.5-flash",
+        "latency_ms": 979.8,
+        "token_usage": {
+          "prompt_tokens": null,
+          "completion_tokens": null,
+          "total_tokens": null,
+          "estimated_cost_usd": null,
+          "availability": "unavailable"
+        },
+        "scores": {
+          "passed": false
+        }
+      },
+      {
+        "case_id": "kb-eval-021",
+        "success": false,
+        "error": "HTTPStatusError: Server error '502 Bad Gateway' for url 'http://127.0.0.1:18001/api/knowledge/ask'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/502",
+        "provider": "gemini",
+        "model": "gemini-3.5-flash",
+        "latency_ms": 1358.79,
+        "token_usage": {
+          "prompt_tokens": null,
+          "completion_tokens": null,
+          "total_tokens": null,
+          "estimated_cost_usd": null,
+          "availability": "unavailable"
+        },
+        "scores": {
+          "passed": false
+        }
+      },
+      {
+        "case_id": "kb-eval-022",
+        "success": false,
+        "error": "HTTPStatusError: Server error '502 Bad Gateway' for url 'http://127.0.0.1:18001/api/knowledge/ask'\nFor more information check: https://developer.mozilla.org/en-US/docs/Web/HTTP/Status/502",
+        "provider": "gemini",
+        "model": "gemini-3.5-flash",
+        "latency_ms": 440.13,
+        "token_usage": {
+          "prompt_tokens": null,
+          "completion_tokens": null,
+          "total_tokens": null,
+          "estimated_cost_usd": null,
+          "availability": "unavailable"
+        },
+        "scores": {
+          "passed": false
+        }
+      }
+    ]
+  }
+}

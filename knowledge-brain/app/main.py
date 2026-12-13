@@ -1,11 +1,41 @@
+import asyncio
+from contextlib import asynccontextmanager
 import os
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.routes import chat, health, ingestion, knowledge, learning, retrieval
+from app.core.config import settings
+from app.providers.factory import get_embedding_provider
+from app.retrieval.retriever import get_vector_store
 
-app = FastAPI(title="Knowledge Brain API", version="0.1.0")
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    warmup_task: asyncio.Task[None] | None = None
+    if (
+        os.getenv("KNOWLEDGE_BRAIN_SKIP_WARMUP", "0") != "1"
+        and settings.embedding_provider != "mock"
+    ):
+        def _warm_up() -> None:
+            store = get_vector_store(settings)
+            store.count()
+            provider = get_embedding_provider(settings)
+            embed = getattr(provider, "embed_query", None)
+            if callable(embed):
+                embed("warmup query")
+
+        # Warm up embeddings concurrently so uvicorn binds :8001 immediately without blocking startup health checks.
+        warmup_task = asyncio.create_task(asyncio.to_thread(_warm_up))
+    try:
+        yield
+    finally:
+        if warmup_task is not None and not warmup_task.done():
+            warmup_task.cancel()
+
+
+app = FastAPI(title="Knowledge Brain API", version="0.1.0", lifespan=lifespan)
 
 _cors_origins = [
     origin.strip()

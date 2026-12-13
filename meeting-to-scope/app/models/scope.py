@@ -13,6 +13,7 @@ ApprovalStatus = Literal[
     "changes_requested",
     "rejected",
 ]
+ProposalDecisionType = Literal["approved", "changes_requested", "rejected"]
 RequirementChangeStatus = Literal["unchanged", "modified", "newly_added", "removed"]
 ScopeChangeCoverage = Literal[
     "already_covered",
@@ -338,6 +339,34 @@ class FollowUpAnalysisResponse(BaseModel):
     fallback_reason: str | None = None
 
 
+class ProposalDecisionRequest(BaseModel):
+    """Explicit human review decision for a generated or revised proposal."""
+
+    decision: ProposalDecisionType
+    reviewer: str | None = None
+    reviewer_notes: str | None = None
+
+    @field_validator("reviewer", "reviewer_notes")
+    @classmethod
+    def normalize_optional_text(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        cleaned = value.strip()
+        return cleaned or None
+
+
+class ProposalDecisionRecord(BaseModel):
+    """Persisted audit record of a human proposal review decision; auto-sending stays disabled."""
+
+    decision_id: str
+    proposal_id: str
+    approval_status: ApprovalStatus
+    reviewer: str = "human_reviewer"
+    reviewer_notes: str | None = None
+    decided_at: datetime
+    auto_send_enabled: Literal[False] = False
+
+
 class SavedProposalSummary(BaseModel):
     """Lightweight summary of a persisted proposal in ProposalStore."""
 
@@ -352,6 +381,7 @@ class SavedProposalSummary(BaseModel):
     approval_status: ApprovalStatus
     requires_human_approval: Literal[True] = True
     auto_send_enabled: Literal[False] = False
+    latest_decision: ProposalDecisionRecord | None = None
     generated_at: datetime
 
 

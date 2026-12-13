@@ -1,0 +1,12 @@
+[
+  {
+    "follow_up_meeting_id": "mtg-001-fu",
+    "original_meeting_id": "mtg-001",
+    "client_name": "Northstar Business Directory",
+    "meeting_title": "Mid-Sprint Follow-up: Redirect Expansion, Email Removal & New App Request",
+    "meeting_date": "2026-12-12",
+    "participants": ["Alice Chen (Client VP)", "David Park (Tech Consultant)"],
+    "follow_up_transcript": "David: Alice, thanks for the mid-sprint check-in. Let's review any changes to our agreed Phase 1 scope.\nAlice: The 8,500-listing CSV migration and custom CSS header/footer branding remain unchanged—keep those on track.\nDavid: Understood. What changed around redirects or email setup?\nAlice: Two updates there: first, our marketing team audited older blog permalinks, so our 301 redirect list grew from 300 URLs to 1,200 URLs. Second, our IT team already set up support@northstardir.com on Google Workspace directly, so please remove custom domain email DNS setup from your scope.\nDavid: Any new features needed before launch?\nAlice: Yes—we want Google reCAPTCHA anti-spam protection enabled on public member signup forms, and our CEO asked if we can add a standalone native iOS mobile app with push notifications inside this Phase 1 sprint.",
+    "notes": "Written follow-up role-play scenario testing unchanged, modified, removed, newly added config, and out-of-scope custom development."
+  }
+]

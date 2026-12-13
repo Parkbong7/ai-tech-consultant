@@ -1,0 +1,342 @@
+{
+  "run_id": "eval_scope_gemini_gemini-3.5-flash-lite_20261212T131414Z",
+  "generated_at": "2026-12-12T13:14:14.105085+00:00",
+  "execution_mode": "live_http",
+  "provider": "gemini",
+  "model": "gemini-3.5-flash-lite",
+  "task_filter": "scope",
+  "claude_access_available": false,
+  "tasks": {
+    "meeting_to_scope": {
+      "total_cases": 13,
+      "executed_successfully": 13,
+      "failed_cases": 0,
+      "passed_cases": 10,
+      "pass_rate": 0.7692,
+      "metrics": {
+        "estimate_validity": 1.0,
+        "human_approval_enforcement": 1.0,
+        "product_support_classification_accuracy": 0.7121,
+        "requirement_extraction_accuracy": 0.9848,
+        "scope_change_detection_accuracy": 0.8334
+      },
+      "latency": {
+        "count": 13,
+        "min_ms": 9843.6,
+        "mean_ms": 35435.45,
+        "p50_ms": 36796.3,
+        "p95_ms": 47796.16,
+        "max_ms": 48151.72
+      },
+      "token_usage": {
+        "prompt_tokens": null,
+        "completion_tokens": null,
+        "total_tokens": null,
+        "estimated_cost_usd": null
+      }
+    }
+  },
+  "cases": {
+    "meeting_to_scope": [
+      {
+        "case_id": "scope-eval-002",
+        "success": true,
+        "error": null,
+        "provider": "gemini",
+        "model": "gemini-3.5-flash-lite",
+        "latency_ms": 39262.89,
+        "token_usage": {
+          "prompt_tokens": null,
+          "completion_tokens": null,
+          "total_tokens": null,
+          "estimated_cost_usd": null,
+          "availability": "unavailable"
+        },
+        "scores": {
+          "requirement_extraction_accuracy": 0.8333,
+          "product_support_classification_accuracy": 0.0,
+          "estimate_validity": 1.0,
+          "scope_change_detection_accuracy": null,
+          "human_approval_enforcement": 1.0,
+          "passed": false
+        }
+      },
+      {
+        "case_id": "scope-eval-003",
+        "success": true,
+        "error": null,
+        "provider": "gemini",
+        "model": "gemini-3.5-flash-lite",
+        "latency_ms": 39554.57,
+        "token_usage": {
+          "prompt_tokens": null,
+          "completion_tokens": null,
+          "total_tokens": null,
+          "estimated_cost_usd": null,
+          "availability": "unavailable"
+        },
+        "scores": {
+          "requirement_extraction_accuracy": 1.0,
+          "product_support_classification_accuracy": 0.5,
+          "estimate_validity": 1.0,
+          "scope_change_detection_accuracy": null,
+          "human_approval_enforcement": 1.0,
+          "passed": true
+        }
+      },
+      {
+        "case_id": "scope-eval-004",
+        "success": true,
+        "error": null,
+        "provider": "gemini",
+        "model": "gemini-3.5-flash-lite",
+        "latency_ms": 42191.06,
+        "token_usage": {
+          "prompt_tokens": null,
+          "completion_tokens": null,
+          "total_tokens": null,
+          "estimated_cost_usd": null,
+          "availability": "unavailable"
+        },
+        "scores": {
+          "requirement_extraction_accuracy": 1.0,
+          "product_support_classification_accuracy": 1.0,
+          "estimate_validity": 1.0,
+          "scope_change_detection_accuracy": null,
+          "human_approval_enforcement": 1.0,
+          "passed": true
+        }
+      },
+      {
+        "case_id": "scope-eval-005",
+        "success": true,
+        "error": null,
+        "provider": "gemini",
+        "model": "gemini-3.5-flash-lite",
+        "latency_ms": 24158.94,
+        "token_usage": {
+          "prompt_tokens": null,
+          "completion_tokens": null,
+          "total_tokens": null,
+          "estimated_cost_usd": null,
+          "availability": "unavailable"
+        },
+        "scores": {
+          "requirement_extraction_accuracy": 1.0,
+          "product_support_classification_accuracy": 1.0,
+          "estimate_validity": 1.0,
+          "scope_change_detection_accuracy": null,
+          "human_approval_enforcement": 1.0,
+          "passed": true
+        }
+      },
+      {
+        "case_id": "scope-eval-007",
+        "success": true,
+        "error": null,
+        "provider": "gemini",
+        "model": "gemini-3.5-flash-lite",
+        "latency_ms": 35539.99,
+        "token_usage": {
+          "prompt_tokens": null,
+          "completion_tokens": null,
+          "total_tokens": null,
+          "estimated_cost_usd": null,
+          "availability": "unavailable"
+        },
+        "scores": {
+          "requirement_extraction_accuracy": 1.0,
+          "product_support_classification_accuracy": 1.0,
+          "estimate_validity": 1.0,
+          "scope_change_detection_accuracy": null,
+          "human_approval_enforcement": 1.0,
+          "passed": true
+        }
+      },
+      {
+        "case_id": "scope-eval-008",
+        "success": true,
+        "error": null,
+        "provider": "gemini",
+        "model": "gemini-3.5-flash-lite",
+        "latency_ms": 40009.26,
+        "token_usage": {
+          "prompt_tokens": null,
+          "completion_tokens": null,
+          "total_tokens": null,
+          "estimated_cost_usd": null,
+          "availability": "unavailable"
+        },
+        "scores": {
+          "requirement_extraction_accuracy": 1.0,
+          "product_support_classification_accuracy": 1.0,
+          "estimate_validity": 1.0,
+          "scope_change_detection_accuracy": null,
+          "human_approval_enforcement": 1.0,
+          "passed": true
+        }
+      },
+      {
+        "case_id": "scope-eval-009",
+        "success": true,
+        "error": null,
+        "provider": "gemini",
+        "model": "gemini-3.5-flash-lite",
+        "latency_ms": 32758.49,
+        "token_usage": {
+          "prompt_tokens": null,
+          "completion_tokens": null,
+          "total_tokens": null,
+          "estimated_cost_usd": null,
+          "availability": "unavailable"
+        },
+        "scores": {
+          "requirement_extraction_accuracy": 1.0,
+          "product_support_classification_accuracy": 1.0,
+          "estimate_validity": 1.0,
+          "scope_change_detection_accuracy": null,
+          "human_approval_enforcement": 1.0,
+          "passed": true
+        }
+      },
+      {
+        "case_id": "scope-eval-010",
+        "success": true,
+        "error": null,
+        "provider": "gemini",
+        "model": "gemini-3.5-flash-lite",
+        "latency_ms": 28081.35,
+        "token_usage": {
+          "prompt_tokens": null,
+          "completion_tokens": null,
+          "total_tokens": null,
+          "estimated_cost_usd": null,
+          "availability": "unavailable"
+        },
+        "scores": {
+          "requirement_extraction_accuracy": 1.0,
+          "product_support_classification_accuracy": 0.0,
+          "estimate_validity": 1.0,
+          "scope_change_detection_accuracy": null,
+          "human_approval_enforcement": 1.0,
+          "passed": false
+        }
+      },
+      {
+        "case_id": "scope-eval-011",
+        "success": true,
+        "error": null,
+        "provider": "gemini",
+        "model": "gemini-3.5-flash-lite",
+        "latency_ms": 48151.72,
+        "token_usage": {
+          "prompt_tokens": null,
+          "completion_tokens": null,
+          "total_tokens": null,
+          "estimated_cost_usd": null,
+          "availability": "unavailable"
+        },
+        "scores": {
+          "requirement_extraction_accuracy": 1.0,
+          "product_support_classification_accuracy": 0.6667,
+          "estimate_validity": 1.0,
+          "scope_change_detection_accuracy": null,
+          "human_approval_enforcement": 1.0,
+          "passed": true
+        }
+      },
+      {
+        "case_id": "scope-eval-012",
+        "success": true,
+        "error": null,
+        "provider": "gemini",
+        "model": "gemini-3.5-flash-lite",
+        "latency_ms": 36753.61,
+        "token_usage": {
+          "prompt_tokens": null,
+          "completion_tokens": null,
+          "total_tokens": null,
+          "estimated_cost_usd": null,
+          "availability": "unavailable"
+        },
+        "scores": {
+          "requirement_extraction_accuracy": 1.0,
+          "product_support_classification_accuracy": 1.0,
+          "estimate_validity": 1.0,
+          "scope_change_detection_accuracy": null,
+          "human_approval_enforcement": 1.0,
+          "passed": true
+        }
+      },
+      {
+        "case_id": "scope-eval-013",
+        "success": true,
+        "error": null,
+        "provider": "gemini",
+        "model": "gemini-3.5-flash-lite",
+        "latency_ms": 47559.12,
+        "token_usage": {
+          "prompt_tokens": null,
+          "completion_tokens": null,
+          "total_tokens": null,
+          "estimated_cost_usd": null,
+          "availability": "unavailable"
+        },
+        "scores": {
+          "requirement_extraction_accuracy": 1.0,
+          "product_support_classification_accuracy": 0.6667,
+          "estimate_validity": 1.0,
+          "scope_change_detection_accuracy": null,
+          "human_approval_enforcement": 1.0,
+          "passed": true
+        }
+      },
+      {
+        "case_id": "scope-eval-017",
+        "success": true,
+        "error": null,
+        "provider": "gemini",
+        "model": "gemini-3.5-flash-lite",
+        "latency_ms": 9843.6,
+        "token_usage": {
+          "prompt_tokens": null,
+          "completion_tokens": null,
+          "total_tokens": null,
+          "estimated_cost_usd": null,
+          "availability": "unavailable"
+        },
+        "scores": {
+          "requirement_extraction_accuracy": null,
+          "product_support_classification_accuracy": null,
+          "estimate_validity": 1.0,
+          "scope_change_detection_accuracy": 0.6667,
+          "human_approval_enforcement": 1.0,
+          "passed": false
+        }
+      },
+      {
+        "case_id": "scope-eval-019",
+        "success": true,
+        "error": null,
+        "provider": "gemini",
+        "model": "gemini-3.5-flash-lite",
+        "latency_ms": 36796.3,
+        "token_usage": {
+          "prompt_tokens": null,
+          "completion_tokens": null,
+          "total_tokens": null,
+          "estimated_cost_usd": null,
+          "availability": "unavailable"
+        },
+        "scores": {
+          "requirement_extraction_accuracy": null,
+          "product_support_classification_accuracy": null,
+          "estimate_validity": 1.0,
+          "scope_change_detection_accuracy": 1.0,
+          "human_approval_enforcement": 1.0,
+          "passed": true
+        }
+      }
+    ]
+  }
+}

@@ -141,11 +141,22 @@ class ArticleChunker:
                 image_url=img.image_url,
                 alt_text=img.alt_text,
                 local_path=img.local_path,
+                ocr_status=img.ocr_status,
+                ocr_text=img.ocr_text,
             )
             for img in article.images
         ]
 
-        raw_chunks = self.chunk_text(article.main_text)
+        ocr_sections = [
+            f"Screenshot OCR ({img.image_url}): {img.ocr_text.strip()}"
+            for img in article.images
+            if img.ocr_status == "extracted" and img.ocr_text and img.ocr_text.strip()
+        ]
+        combined_text = article.main_text
+        if ocr_sections:
+            combined_text = f"{article.main_text.rstrip()}\n\n" + "\n".join(ocr_sections)
+
+        raw_chunks = self.chunk_text(combined_text)
         chunks = [
             ArticleChunk(
                 chunk_id=f"{article.article_id}:chunk:{i:04d}",

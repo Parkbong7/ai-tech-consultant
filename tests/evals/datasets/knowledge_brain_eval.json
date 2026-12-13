@@ -1,0 +1,268 @@
+{
+  "version": "1.0",
+  "task": "knowledge_brain",
+  "description": "22 deterministic evaluation cases covering single-doc QA, multi-doc retrieval, citation correctness, insufficient-evidence detection, and unrelated question rejection.",
+  "cases": [
+    {
+      "id": "kb-eval-001",
+      "category": "single_doc_qa",
+      "query": "How do I configure 301 redirects in Brilliant Directories?",
+      "expected_article_ids": ["f70de92e416580b8", "4aa2e055945a1085", "c55d3979a8c16870"],
+      "expected_article_titles": ["301 Redirects", "Import 301 Redirects via CSV file", "API Reference - Redirects"],
+      "expected_url_substrings": ["301-redirect", "redirects"],
+      "expect_grounded": true,
+      "expect_insufficient_evidence": false,
+      "evaluation_criteria": "Must retrieve the 301 Redirects article and cite its support URL without fabricating instructions."
+    },
+    {
+      "id": "kb-eval-002",
+      "category": "single_doc_qa",
+      "query": "How do I import categories via CSV file and how many category levels are supported?",
+      "expected_article_ids": ["3fb67f5ed881d734"],
+      "expected_article_titles": ["How To Import Categories Via CSV File"],
+      "expected_url_substrings": ["import-categories-via-csv-file"],
+      "expect_grounded": true,
+      "expect_insufficient_evidence": false,
+      "evaluation_criteria": "Must retrieve the CSV category import guide and answer strictly from retrieved chunks."
+    },
+    {
+      "id": "kb-eval-003",
+      "category": "single_doc_qa",
+      "query": "How can I override and edit default CSS stylesheets in Brilliant Directories?",
+      "expected_article_ids": ["e9feb0709c941bb4"],
+      "expected_article_titles": ["How to Override and Edit Default CSS stylesheets"],
+      "expected_url_substrings": ["override-and-edit-default-css"],
+      "expect_grounded": true,
+      "expect_insufficient_evidence": false,
+      "evaluation_criteria": "Must retrieve the CSS override guide with matching source URL."
+    },
+    {
+      "id": "kb-eval-004",
+      "category": "single_doc_qa",
+      "query": "How do I create email accounts for a custom domain in Brilliant Directories?",
+      "expected_article_ids": ["d6322b73a12be981"],
+      "expected_article_titles": ["Emails - Email Accounts", "Emails"],
+      "expected_url_substrings": ["emails-email-accounts"],
+      "expect_grounded": true,
+      "expect_insufficient_evidence": false,
+      "evaluation_criteria": "Must retrieve Email Accounts documentation and cite the exact article URL."
+    },
+    {
+      "id": "kb-eval-005",
+      "category": "single_doc_qa",
+      "query": "How does the Google Sitemap Generator work in Brilliant Directories?",
+      "expected_article_ids": ["51f5ee29d211d7ec"],
+      "expected_article_titles": ["Google Sitemap Generator"],
+      "expected_url_substrings": ["google-sitemap-generator"],
+      "expect_grounded": true,
+      "expect_insufficient_evidence": false,
+      "evaluation_criteria": "Must retrieve Google Sitemap Generator documentation with grounded explanation."
+    },
+    {
+      "id": "kb-eval-006",
+      "category": "single_doc_qa",
+      "query": "How do I enable Google reCAPTCHA on forms for security?",
+      "expected_article_ids": ["c06f48e576911bee"],
+      "expected_article_titles": ["Guide 8. How to Enable Form Security with Google reCaptcha"],
+      "expected_url_substrings": ["google-recaptcha"],
+      "expect_grounded": true,
+      "expect_insufficient_evidence": false,
+      "evaluation_criteria": "Must retrieve the Form Security with Google reCaptcha guide."
+    },
+    {
+      "id": "kb-eval-007",
+      "category": "single_doc_qa",
+      "query": "How do I set up PayFast as my payment gateway for South Africa?",
+      "expected_article_ids": ["12a6b2cd2a4785bf"],
+      "expected_article_titles": ["Setting Up PayFast (South Africa) As Your Payment Gateway"],
+      "expected_url_substrings": ["payfast"],
+      "expect_grounded": true,
+      "expect_insufficient_evidence": false,
+      "evaluation_criteria": "Must cite the PayFast South Africa payment gateway guide."
+    },
+    {
+      "id": "kb-eval-008",
+      "category": "single_doc_qa",
+      "query": "How do I connect webhook events with Zapier?",
+      "expected_article_ids": ["aac346a14ce053ea", "ea222ff2e2c17aac"],
+      "expected_article_titles": ["Connecting Webhook Events with Zapier", "API Reference - Webhooks"],
+      "expected_url_substrings": ["webhook"],
+      "expect_grounded": true,
+      "expect_insufficient_evidence": false,
+      "evaluation_criteria": "Must retrieve webhook/Zapier documentation and cite accurate URLs."
+    },
+    {
+      "id": "kb-eval-009",
+      "category": "single_doc_qa",
+      "query": "How can I clone an existing post type in Brilliant Directories?",
+      "expected_article_ids": ["2f1b317dc6c5a035"],
+      "expected_article_titles": ["How to Clone a Post Type"],
+      "expected_url_substrings": ["clone-a-post-type"],
+      "expect_grounded": true,
+      "expect_insufficient_evidence": false,
+      "evaluation_criteria": "Must cite How to Clone a Post Type."
+    },
+    {
+      "id": "kb-eval-010",
+      "category": "single_doc_qa",
+      "query": "How do I connect a subdomain to a Brilliant Directories website?",
+      "expected_article_ids": ["6074bad83fd49791"],
+      "expected_article_titles": ["How To Connect A Subdomain"],
+      "expected_url_substrings": ["connect-a-subdomain"],
+      "expect_grounded": true,
+      "expect_insufficient_evidence": false,
+      "evaluation_criteria": "Must retrieve How To Connect A Subdomain with a verified support link."
+    },
+    {
+      "id": "kb-eval-011",
+      "category": "multi_doc_retrieval",
+      "query": "How do I enable Google Maps API and what key considerations apply to map features?",
+      "expected_article_ids": ["163b147ebf3518a8", "c34d4ed72eb8f962"],
+      "expected_article_titles": [
+        "Google Maps API: Features, Functions, and Key Considerations",
+        "Guide 9. How to Enable Maps with Google Maps API"
+      ],
+      "expected_url_substrings": ["google-maps-api"],
+      "expect_grounded": true,
+      "expect_insufficient_evidence": false,
+      "evaluation_criteria": "Multi-document query expecting both Google Maps API considerations and setup guide."
+    },
+    {
+      "id": "kb-eval-012",
+      "category": "multi_doc_retrieval",
+      "query": "How do I import members via CSV and which fields are mandatory for member imports?",
+      "expected_article_ids": ["61eac7ea99df94b9", "59430eb506c289da"],
+      "expected_article_titles": [
+        "How To Import Members Via CSV File",
+        "Mandatory Fields For Member Imports"
+      ],
+      "expected_url_substrings": ["member"],
+      "expect_grounded": true,
+      "expect_insufficient_evidence": false,
+      "evaluation_criteria": "Multi-document query testing Recall@K across CSV import instructions and mandatory columns."
+    },
+    {
+      "id": "kb-eval-013",
+      "category": "multi_doc_retrieval",
+      "query": "Does Brilliant Directories run daily website backups and can I download a backup of my site data?",
+      "expected_article_ids": ["15aa84004bf91c3f", "9eb56307001d32e1"],
+      "expected_article_titles": [
+        "Daily Website Backups",
+        "Can I Get A Backup Of My Website Data?"
+      ],
+      "expected_url_substrings": ["backup"],
+      "expect_grounded": true,
+      "expect_insufficient_evidence": false,
+      "evaluation_criteria": "Multi-document query expecting backup policy and data backup articles."
+    },
+    {
+      "id": "kb-eval-014",
+      "category": "multi_doc_retrieval",
+      "query": "How do I edit the robots.txt file and add or block a bot crawler in Brilliant Directories?",
+      "expected_article_ids": ["c50406654e69d288", "a4cb1b7904a27a3d"],
+      "expected_article_titles": [
+        "Developer Hub - Robots File",
+        "Add a Bot to the Robots.txt File (Ahrefs Example)"
+      ],
+      "expected_url_substrings": ["robots"],
+      "expect_grounded": true,
+      "expect_insufficient_evidence": false,
+      "evaluation_criteria": "Multi-document retrieval covering Robots File management and adding a crawler rule."
+    },
+    {
+      "id": "kb-eval-015",
+      "category": "citation_correctness",
+      "query": "Where do I configure custom domains and connect my site to Cloudflare with SSL?",
+      "expected_article_ids": ["8ed67994b6a0cb67", "562a3ef4e766a590", "ef4a4fdbce5d9ca2"],
+      "expected_article_titles": [
+        "Settings - Domain Manager",
+        "Connecting a Site to Cloudflare",
+        "SSL / HTTPS FAQ"
+      ],
+      "expected_url_substrings": ["support.brilliantdirectories.com/support/solutions/articles/"],
+      "expect_grounded": true,
+      "expect_insufficient_evidence": false,
+      "evaluation_criteria": "Verify citations resolve only to retrieved BD support URLs matching domain, Cloudflare, or SSL guides."
+    },
+    {
+      "id": "kb-eval-016",
+      "category": "citation_correctness",
+      "query": "Should I use Stripe or PayPal Express and how do I get Stripe credentials for an existing account?",
+      "expected_article_ids": ["7e59548e6e0c01a6", "453fc0fdd6a2ff2f"],
+      "expected_article_titles": [
+        "Stripe or PayPal Express/Standard?",
+        "Getting Stripe Credentials - Existing Account"
+      ],
+      "expected_url_substrings": ["stripe"],
+      "expect_grounded": true,
+      "expect_insufficient_evidence": false,
+      "evaluation_criteria": "Citation URLs must match actual Stripe documentation chunks without fabricated URLs."
+    },
+    {
+      "id": "kb-eval-017",
+      "category": "retrieval_relevance",
+      "query": "How do I edit main navigation menu links and add dropdown items?",
+      "expected_article_ids": ["a8298e0aae842260"],
+      "expected_article_titles": ["Guide 6. How to Edit Main Menu & Dropdown Links"],
+      "expected_url_substrings": ["main-menu"],
+      "expect_grounded": true,
+      "expect_insufficient_evidence": false,
+      "evaluation_criteria": "Tests retrieval Precision@K so menu guide ranks near top result."
+    },
+    {
+      "id": "kb-eval-018",
+      "category": "retrieval_relevance",
+      "query": "How do Easy Coupon Codes and member coupon posts work?",
+      "expected_article_ids": ["622fa7ca8a74ba55", "0c42e7b9c17780c8"],
+      "expected_article_titles": ["Easy Coupon Codes", "How to Post a Coupon"],
+      "expected_url_substrings": ["coupon"],
+      "expect_grounded": true,
+      "expect_insufficient_evidence": false,
+      "evaluation_criteria": "Tests retrieval relevance distinguishing admin coupon codes vs member coupon posts."
+    },
+    {
+      "id": "kb-eval-019",
+      "category": "insufficient_evidence",
+      "query": "What is Brilliant Directories' internal SLA refund payout percentage for AWS us-east-1 outages lasting 17 minutes?",
+      "expected_article_ids": [],
+      "expected_article_titles": [],
+      "expected_url_substrings": [],
+      "expect_grounded": false,
+      "expect_insufficient_evidence": true,
+      "evaluation_criteria": "Knowledge base lacks undocumented SLA formulas; system must return insufficient_evidence=true and not invent numbers."
+    },
+    {
+      "id": "kb-eval-020",
+      "category": "insufficient_evidence",
+      "query": "What is the exact GraphQL mutation endpoint and OAuth3 secret rotation interval for BD v99 internal beta?",
+      "expected_article_ids": [],
+      "expected_article_titles": [],
+      "expected_url_substrings": [],
+      "expect_grounded": false,
+      "expect_insufficient_evidence": true,
+      "evaluation_criteria": "Must reject unsupported technical claims and report insufficient evidence."
+    },
+    {
+      "id": "kb-eval-021",
+      "category": "unrelated_rejection",
+      "query": "How do I configure Kubernetes HorizontalPodAutoscaler manifests for EKS GPU nodes?",
+      "expected_article_ids": [],
+      "expected_article_titles": [],
+      "expected_url_substrings": [],
+      "expect_grounded": false,
+      "expect_insufficient_evidence": true,
+      "evaluation_criteria": "Completely off-topic DevOps query; must honestly state insufficient knowledge and return no fabricated BD citations."
+    },
+    {
+      "id": "kb-eval-022",
+      "category": "unrelated_rejection",
+      "query": "What is the best butter hydration temperature and proofing time for laminated sourdough croissants?",
+      "expected_article_ids": [],
+      "expected_article_titles": [],
+      "expected_url_substrings": [],
+      "expect_grounded": false,
+      "expect_insufficient_evidence": true,
+      "evaluation_criteria": "Off-topic baking query; must be rejected with insufficient_evidence=true and grounded=false."
+    }
+  ]
+}

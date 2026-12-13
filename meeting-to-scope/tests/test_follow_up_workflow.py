@@ -799,6 +799,24 @@ def test_follow_up_api_missing_proposal_mismatch_and_end_to_end(tmp_path: Path) 
         assert fu_body["revised_proposal"]["approval_status"] == "pending_human_approval"
         assert fu_body["revised_proposal"]["requires_human_approval"] is True
         assert fu_body["revised_proposal"]["auto_send_enabled"] is False
+
+        # Human reviewer can approve the persisted revised proposal while auto_send_enabled stays False
+        rev_id = fu_body["revised_proposal"]["proposal_id"]
+        dec_res = client.post(
+            f"/api/scope/proposals/{rev_id}/decision",
+            json={
+                "decision": "approved",
+                "reviewer": "Practice Lead",
+                "reviewer_notes": "Approved revised scope for manual client handoff.",
+            },
+        )
+        assert dec_res.status_code == 200
+        assert dec_res.json()["approval_status"] == "approved"
+        assert dec_res.json()["auto_send_enabled"] is False
+        reloaded_fu = store.get_follow_up(rev_id)
+        assert reloaded_fu is not None
+        assert reloaded_fu.revised_proposal.approval_status == "approved"
+        assert reloaded_fu.revised_proposal.auto_send_enabled is False
     finally:
         routes.get_scope_orchestrator = orig_scope_factory
         routes.get_follow_up_orchestrator = orig_fu_factory
