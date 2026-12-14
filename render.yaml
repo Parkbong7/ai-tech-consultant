@@ -6,7 +6,9 @@ services:
     healthCheckPath: /health
     buildCommand: >-
       pip install --no-cache-dir -r knowledge-brain/requirements-render.txt &&
-      python -c "from chromadb.utils.embedding_functions import ONNXMiniLM_L6_V2; ONNXMiniLM_L6_V2()._download_model_if_not_exists()"
+      python -c "from chromadb.utils.embedding_functions import ONNXMiniLM_L6_V2; ONNXMiniLM_L6_V2()._download_model_if_not_exists()" &&
+      cd knowledge-brain &&
+      python -c "from app.core.config import settings; from app.retrieval.bootstrap import ensure_vector_index_ready; ok = ensure_vector_index_ready(settings); assert ok, 'Vector index restore failed during build'"
     startCommand: cd knowledge-brain && uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8001}
     envVars:
       - key: PYTHON_VERSION

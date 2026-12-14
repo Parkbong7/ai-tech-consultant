@@ -9,27 +9,33 @@ from app.api.routes import chat, health, ingestion, knowledge, learning, retriev
 from app.core.config import settings
 from app.providers.factory import get_embedding_provider
 from app.retrieval.bootstrap import ensure_vector_index_ready
-from app.retrieval.retriever import get_vector_store
+from app.retrieval.retriever import clear_vector_store_cache, get_vector_store
 
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     warmup_task: asyncio.Task[None] | None = None
-    if (
-        os.getenv("KNOWLEDGE_BRAIN_SKIP_WARMUP", "0") != "1"
-        and settings.embedding_provider != "mock"
-    ):
-        def _warm_up() -> None:
-            ensure_vector_index_ready(settings)
-            store = get_vector_store(settings)
-            store.count()
+    skip_warmup = os.getenv("KNOWLEDGE_BRAIN_SKIP_WARMUP", "0") == "1"
+
+    # Complete index restoration & cache reset BEFORE accepting requests so an empty DB is never pinned.
+    if not skip_warmup and (settings.index_archive_url or settings.embedding_provider != "mock"):
+        restored = await asyncio.to_thread(ensure_vector_index_ready, settings)
+        clear_vector_store_cache()
+        store = await asyncio.to_thread(get_vector_store, settings)
+        chunk_count = await asyncio.to_thread(store.count)
+        print(
+            f"[kb-startup] ChromaDB ready={restored} count={chunk_count} collection='{settings.chroma_collection_name}'",
+            flush=True,
+        )
+
+    if not skip_warmup and settings.embedding_provider != "mock":
+        def _warm_up_embeddings() -> None:
             provider = get_embedding_provider(settings)
             embed = getattr(provider, "embed_query", None)
             if callable(embed):
                 embed("warmup query")
 
-        # Warm up index/embeddings concurrently so uvicorn binds :PORT immediately for health checks.
-        warmup_task = asyncio.create_task(asyncio.to_thread(_warm_up))
+        warmup_task = asyncio.create_task(asyncio.to_thread(_warm_up_embeddings))
     try:
         yield
     finally:

@@ -41,8 +41,10 @@ def test_render_blueprint_yaml_is_valid_and_free_tier_ready() -> None:
             if "fromService" in item:
                 assert item["fromService"]["name"] in expected_names
 
-    # Knowledge Brain preserves 384-dim all-MiniLM space without requiring empty DB acceptance.
-    kb_env = {item["key"]: item for item in by_name["ai-tech-consultant-kb"]["envVars"]}
+    # Knowledge Brain preserves 384-dim all-MiniLM space, restores index at build, and enforces non-empty health check.
+    kb_svc = by_name["ai-tech-consultant-kb"]
+    assert "ensure_vector_index_ready" in kb_svc["buildCommand"]
+    kb_env = {item["key"]: item for item in kb_svc["envVars"]}
     assert kb_env["EMBEDDING_PROVIDER"]["value"] == "onnx-minilm"
     assert kb_env["EMBEDDING_MODEL_NAME"]["value"] == "all-MiniLM-L6-v2"
     assert kb_env["KNOWLEDGE_BRAIN_REQUIRE_INDEX"]["value"] == "true"

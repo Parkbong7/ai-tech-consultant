@@ -1,5 +1,6 @@
 import argparse
 from functools import lru_cache
+import gc
 import json
 from pathlib import Path
 
@@ -92,6 +93,22 @@ def _cached_vector_store(persist_dir_str: str, collection_name: str) -> ChromaVe
         Path(persist_dir_str),
         collection_name=collection_name,
     )
+
+
+def clear_vector_store_cache() -> None:
+    """Clear cached ChromaVectorStore handles and release SQLite locks after replacing index files."""
+    _cached_vector_store.cache_clear()
+    try:
+        from chromadb.api.client import SharedSystemClient
+
+        for system in list(SharedSystemClient._identifier_to_system.values()):
+            stop_fn = getattr(system, "stop", None)
+            if callable(stop_fn):
+                stop_fn()
+        SharedSystemClient.clear_system_cache()
+    except Exception:  # noqa: BLE001
+        pass
+    gc.collect()
 
 
 def get_vector_store(app_settings: Settings = settings) -> ChromaVectorStore:
