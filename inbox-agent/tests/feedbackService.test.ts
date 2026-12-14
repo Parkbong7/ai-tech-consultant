@@ -302,5 +302,36 @@ describe("Feedback REST API endpoints", () => {
     assert.equal(stats.totalFeedbackCount, 1);
     assert.equal(stats.categories.product_how_to.consecutiveUnchangedCount, 1);
     assert.equal(stats.autoSendEnabled, false);
+
+    // Submitting an edited draft must record approvedUnchanged=false, persist to disk, and reset streak.
+    const editedRes = await fetch(`${base}/api/inbox/feedback`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        emailId: "email-api-3",
+        category: "product_how_to",
+        originalDraft: "Open Developer Hub > 301 Redirects.",
+        finalDraft: "Open Developer Hub > 301 Redirects and click Save Changes.",
+        approvedUnchanged: false,
+        comment: "Added missing save step.",
+      }),
+    });
+    assert.equal(editedRes.status, 201);
+    const editedRecord = (await editedRes.json()) as FeedbackRecord;
+    assert.equal(editedRecord.approvedUnchanged, false);
+    assert.equal(editedRecord.comment, "Added missing save step.");
+
+    const updatedStatsRes = await fetch(`${base}/api/inbox/feedback/stats`);
+    assert.equal(updatedStatsRes.status, 200);
+    const updatedStats = (await updatedStatsRes.json()) as FeedbackStatsResponse;
+    assert.equal(updatedStats.totalFeedbackCount, 2);
+    assert.equal(updatedStats.totalEdited, 1);
+    assert.equal(updatedStats.categories.product_how_to.editedCount, 1);
+    assert.equal(updatedStats.categories.product_how_to.consecutiveUnchangedCount, 0);
+    assert.equal(updatedStats.autoSendEnabled, false);
+
+    const diskRecords = JSON.parse(fs.readFileSync(filePath, "utf-8")) as FeedbackRecord[];
+    assert.equal(diskRecords.length, 2);
+    assert.equal(diskRecords[1].approvedUnchanged, false);
   });
 });

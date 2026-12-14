@@ -10,6 +10,10 @@ import type {
   SampleEmailRecord,
   TriageResult,
 } from "../types/api";
+import {
+  buildInboxFeedbackPayload,
+  type ReviewerDecisionMode,
+} from "../utils/inboxHelpers";
 
 const CATEGORY_OPTIONS: Array<{ value: "all" | EmailCategory; label: string }> = [
   { value: "all", label: "All Categories" },
@@ -58,7 +62,12 @@ export function InboxPage() {
   const [feedbackStats, setFeedbackStats] = useState<InboxFeedbackStatsResponse | null>(null);
 
   const [runningAction, setRunningAction] = useState<"triage" | "process" | "feedback" | null>(null);
+  const [submittingMode, setSubmittingMode] = useState<ReviewerDecisionMode | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [feedbackError, setFeedbackError] = useState<string | null>(null);
+  const [lastSubmittedNoteByEmail, setLastSubmittedNoteByEmail] = useState<
+    Record<string, { mode: ReviewerDecisionMode; textModified: boolean }>
+  >({});
 
   const loadInitialData = useCallback(async () => {
     setLoadingSamples(true);
@@ -145,6 +154,7 @@ export function InboxPage() {
     if (!selectedEmail) return;
     setRunningAction("process");
     setActionError(null);
+    setFeedbackError(null);
     try {
       const processed = await inboxApi.processEmail({
         id: selectedEmail.id,
@@ -158,6 +168,22 @@ export function InboxPage() {
         ...prev,
         [selectedEmail.id]: processed.draft.replyBody ?? "",
       }));
+      // Reset any prior human review record for this email since a fresh draft was generated.
+      setHumanDecisions((prev) => {
+        const next = { ...prev };
+        delete next[selectedEmail.id];
+        return next;
+      });
+      setSavedFeedbackByEmail((prev) => {
+        const next = { ...prev };
+        delete next[selectedEmail.id];
+        return next;
+      });
+      setLastSubmittedNoteByEmail((prev) => {
+        const next = { ...prev };
+        delete next[selectedEmail.id];
+        return next;
+      });
     } catch (error) {
       setActionError(
         error instanceof Error ? error.message : "Failed to run POST /api/inbox/process.",
@@ -169,54 +195,61 @@ export function InboxPage() {
 
   async function submitReviewerDecision(
     event: FormEvent | null,
-    mode: "approved" | "edited" | "rejected",
+    mode: ReviewerDecisionMode,
   ) {
     if (event) event.preventDefault();
-    if (!selectedEmail || !activeTriage || !activeDraft) return;
+    if (!selectedEmail || !activeTriage || !activeDraft) {
+      setFeedbackError("Cannot submit feedback until triage and draft generation have completed.");
+      return;
+    }
 
-    const originalDraftText = activeDraft.replyBody ?? `[NO_DRAFT:${activeDraft.status}]`;
-    const draftInput = editedDrafts[selectedEmail.id] ?? "";
-    const commentText = (comments[selectedEmail.id] ?? "").trim();
+    const built = buildInboxFeedbackPayload({
+      emailId: selectedEmail.id,
+      category: activeTriage.category,
+      draft: activeDraft,
+      editedDraftText: editedDrafts[selectedEmail.id] ?? "",
+      commentText: comments[selectedEmail.id] ?? "",
+      mode,
+    });
 
-    let finalDraft = draftInput.trim();
-    let approvedUnchanged = false;
-
-    if (mode === "approved") {
-      if (!activeDraft.replyBody) {
-        setActionError("Cannot approve unchanged because the AI skipped or failed to produce a draft.");
-        return;
-      }
-      finalDraft = activeDraft.replyBody;
-      approvedUnchanged = true;
-    } else if (mode === "rejected") {
-      finalDraft = `[REJECTED BY HUMAN REVIEWER]${commentText ? ` ${commentText}` : ""}`;
-      approvedUnchanged = false;
-    } else if (!finalDraft) {
-      setActionError("Edited reply text must not be empty when submitting an edited draft.");
+    if (!built.ok) {
+      setFeedbackError(built.error);
       return;
     }
 
     setRunningAction("feedback");
+    setSubmittingMode(mode);
     setActionError(null);
+    setFeedbackError(null);
+
     try {
-      const record = await inboxApi.submitFeedback({
-        emailId: selectedEmail.id,
-        category: activeTriage.category,
-        originalDraft: originalDraftText,
-        finalDraft,
-        approvedUnchanged,
-        comment: commentText || (mode === "rejected" ? "Draft rejected by reviewer." : null),
-      });
+      const record = await inboxApi.submitFeedback(built.payload);
       setSavedFeedbackByEmail((prev) => ({ ...prev, [selectedEmail.id]: record }));
       setHumanDecisions((prev) => ({ ...prev, [selectedEmail.id]: mode }));
-      const stats = await inboxApi.getFeedbackStats();
-      setFeedbackStats(stats);
+      setLastSubmittedNoteByEmail((prev) => ({
+        ...prev,
+        [selectedEmail.id]: { mode, textModified: built.textModified },
+      }));
+
+      try {
+        const stats = await inboxApi.getFeedbackStats();
+        setFeedbackStats(stats);
+      } catch (statsError) {
+        setFeedbackError(
+          statsError instanceof Error
+            ? `Decision ${record.feedbackId} saved, but failed to refresh stats: ${statsError.message}`
+            : `Decision ${record.feedbackId} saved, but failed to refresh feedback statistics.`,
+        );
+      }
     } catch (error) {
-      setActionError(
-        error instanceof Error ? error.message : "Failed to submit feedback.",
+      setFeedbackError(
+        error instanceof Error
+          ? error.message
+          : "Failed to persist feedback to POST /api/inbox/feedback.",
       );
     } finally {
       setRunningAction(null);
+      setSubmittingMode(null);
     }
   }
 
@@ -298,6 +331,7 @@ export function InboxPage() {
                     onClick={() => {
                       setSelectedId(email.id);
                       setActionError(null);
+                      setFeedbackError(null);
                     }}
                   >
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "0.4rem" }}>
@@ -509,12 +543,13 @@ export function InboxPage() {
                           className="textarea"
                           style={{ minHeight: "170px" }}
                           value={editedDrafts[selectedEmail.id] ?? ""}
-                          onChange={(e) =>
+                          onChange={(e) => {
+                            if (feedbackError) setFeedbackError(null);
                             setEditedDrafts((prev) => ({
                               ...prev,
                               [selectedEmail.id]: e.target.value,
-                            }))
-                          }
+                            }));
+                          }}
                         />
                       </div>
 
@@ -524,14 +559,27 @@ export function InboxPage() {
                           className="input"
                           placeholder="Why approved, edited, or rejected..."
                           value={comments[selectedEmail.id] ?? ""}
-                          onChange={(e) =>
+                          onChange={(e) => {
+                            if (feedbackError) setFeedbackError(null);
                             setComments((prev) => ({
                               ...prev,
                               [selectedEmail.id]: e.target.value,
-                            }))
-                          }
+                            }));
+                          }}
                         />
                       </div>
+
+                      {feedbackError && (
+                        <ErrorAlert title="Feedback Submission Error" message={feedbackError} />
+                      )}
+
+                      {runningAction === "feedback" && (
+                        <LoadingState
+                          lines={2}
+                          label={`Saving ${submittingMode ? submittingMode.toUpperCase() : "HUMAN"} decision...`}
+                          detail="Persisting review record to Inbox Agent and refreshing category statistics (auto-send remains disabled)."
+                        />
+                      )}
 
                       <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap", justifyContent: "flex-end" }}>
                         <button
@@ -540,7 +588,9 @@ export function InboxPage() {
                           disabled={runningAction !== null}
                           onClick={() => void submitReviewerDecision(null, "rejected")}
                         >
-                          Reject Draft
+                          {runningAction === "feedback" && submittingMode === "rejected"
+                            ? "Rejecting..."
+                            : "Reject Draft"}
                         </button>
                         <button
                           type="button"
@@ -548,16 +598,52 @@ export function InboxPage() {
                           disabled={runningAction !== null || !activeDraft.replyBody}
                           onClick={() => void submitReviewerDecision(null, "approved")}
                         >
-                          Approve Unchanged
+                          {runningAction === "feedback" && submittingMode === "approved"
+                            ? "Approving..."
+                            : "Approve Unchanged"}
                         </button>
                         <button
-                          type="submit"
+                          type="button"
                           className="btn btn-primary"
                           disabled={runningAction !== null}
+                          onClick={() => void submitReviewerDecision(null, "edited")}
                         >
-                          {runningAction === "feedback" ? "Submitting..." : "Submit Edited Draft"}
+                          {runningAction === "feedback" && submittingMode === "edited"
+                            ? "Submitting..."
+                            : "Submit Edited Draft"}
                         </button>
                       </div>
+
+                      {savedFeedbackByEmail[selectedEmail.id] && (
+                        <div className="alert alert-ok" style={{ display: "flex", flexDirection: "column", gap: "0.35rem" }}>
+                          <div>
+                            <strong>
+                              {savedFeedbackByEmail[selectedEmail.id].approvedUnchanged
+                                ? "Approved Unchanged"
+                                : humanDecisions[selectedEmail.id] === "rejected"
+                                  ? "Draft Rejected"
+                                  : "Edited Draft Persisted"}
+                              :
+                            </strong>{" "}
+                            ID <span className="mono">{savedFeedbackByEmail[selectedEmail.id].feedbackId}</span> ·{" "}
+                            `approvedUnchanged: {String(savedFeedbackByEmail[selectedEmail.id].approvedUnchanged)}` ·{" "}
+                            {new Date(savedFeedbackByEmail[selectedEmail.id].timestamp).toLocaleTimeString()}
+                            {lastSubmittedNoteByEmail[selectedEmail.id]?.mode === "edited" &&
+                              !lastSubmittedNoteByEmail[selectedEmail.id]?.textModified &&
+                              " (submitted as EDITED with text matching AI draft)"}
+                          </div>
+                          {activeTriage && feedbackStats?.categories?.[activeTriage.category] && (
+                            <div style={{ fontSize: "0.82rem", color: "var(--text-secondary)" }}>
+                              Category <span className="mono">{activeTriage.category}</span> stats:{" "}
+                              {feedbackStats.categories[activeTriage.category]!.totalReviewed} reviewed ·{" "}
+                              {feedbackStats.categories[activeTriage.category]!.editedCount} edited ·{" "}
+                              Streak {feedbackStats.categories[activeTriage.category]!.consecutiveUnchangedCount}/
+                              {feedbackStats.autonomyThreshold} · Trend:{" "}
+                              {feedbackStats.categories[activeTriage.category]!.qualityTrend} · Auto-send disabled
+                            </div>
+                          )}
+                        </div>
+                      )}
                     </form>
                   )}
 
@@ -586,15 +672,6 @@ export function InboxPage() {
                       </div>
                     )}
                   </div>
-
-                  {savedFeedbackByEmail[selectedEmail.id] && (
-                    <div className="alert alert-ok">
-                      <strong>Human Decision Persisted:</strong>{" "}
-                      <span className="mono">{savedFeedbackByEmail[selectedEmail.id].feedbackId}</span>{" "}
-                      (approvedUnchanged:{" "}
-                      {String(savedFeedbackByEmail[selectedEmail.id].approvedUnchanged)})
-                    </div>
-                  )}
                 </section>
               )}
             </>

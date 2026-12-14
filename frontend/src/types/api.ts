@@ -179,6 +179,20 @@ export interface InboxFeedbackRecord {
   timestamp: string;
 }
 
+export interface InboxCategoryFeedbackStats {
+  category: EmailCategory;
+  totalReviewed: number;
+  approvedUnchangedCount: number;
+  editedCount: number;
+  consecutiveUnchangedCount: number;
+  correctionRate: number;
+  recentCorrectionRate: number;
+  qualityTrend: "improving" | "stable" | "declining" | "insufficient_data";
+  autonomyEligible: boolean;
+  eligibilityRevokedReason: string | null;
+  autoSendEnabled: false;
+}
+
 export interface InboxFeedbackStatsResponse {
   totalFeedbackCount: number;
   totalApprovedUnchanged: number;
@@ -186,6 +200,7 @@ export interface InboxFeedbackStatsResponse {
   overallCorrectionRate: number;
   autonomyThreshold: number;
   autoSendEnabled: false;
+  categories?: Partial<Record<EmailCategory, InboxCategoryFeedbackStats>>;
 }
 
 export interface ScopeHealthResponse {
