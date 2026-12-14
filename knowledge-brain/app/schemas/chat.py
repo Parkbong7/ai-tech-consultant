@@ -30,7 +30,7 @@ class AskResponse(BaseModel):
 
 
 class VectorStoreStatus(BaseModel):
-    status: Literal["ok", "error"]
+    status: Literal["ok", "empty", "error"]
     collection: str
     chunk_count: int
     detail: str | None = None

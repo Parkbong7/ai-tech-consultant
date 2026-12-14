@@ -3,6 +3,6 @@ import { env } from "./config/env.js";
 
 const server = createInboxServer();
 
-server.listen(env.port, () => {
-  console.log(`inbox-agent listening on :${env.port}`);
+server.listen(env.port, "0.0.0.0", () => {
+  console.log(`inbox-agent listening on 0.0.0.0:${env.port}`);
 });

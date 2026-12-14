@@ -32,14 +32,14 @@ export const scopeApi = {
 
   listProposals(): Promise<ProposalListResponse> {
     return apiRequest<ProposalListResponse>(`${SCOPE_BASE}/api/scope/proposals`, {
-      timeoutMs: 8_000,
+      timeoutMs: 45_000,
     });
   },
 
   getProposal(proposalId: string): Promise<GenerateProposalResponse> {
     return apiRequest<GenerateProposalResponse>(
       `${SCOPE_BASE}/api/scope/proposals/${encodeURIComponent(proposalId)}`,
-      { timeoutMs: 8_000 },
+      { timeoutMs: 45_000 },
     );
   },
 
@@ -60,7 +60,7 @@ export const scopeApi = {
       {
         method: "POST",
         body: payload,
-        timeoutMs: 15_000,
+        timeoutMs: 45_000,
       },
     );
   },
@@ -68,21 +68,23 @@ export const scopeApi = {
   getProposalDecisions(proposalId: string): Promise<ProposalDecisionRecord[]> {
     return apiRequest<ProposalDecisionRecord[]>(
       `${SCOPE_BASE}/api/scope/proposals/${encodeURIComponent(proposalId)}/decisions`,
-      { timeoutMs: 8_000 },
+      { timeoutMs: 45_000 },
     );
   },
 
   async getSampleMeetings(): Promise<MeetingTranscriptInput[]> {
-    const res = await apiRequest<{ meetings: MeetingTranscriptInput[] }>("/__samples/meeting", {
-      timeoutMs: 8_000,
-    });
+    const res = await apiRequest<{ meetings: MeetingTranscriptInput[] }>(
+      "/static-data/sample-meeting.json",
+      { timeoutMs: 15_000 },
+    );
     return res.meetings ?? [];
   },
 
   async getSampleFollowUps(): Promise<FollowUpSampleCase[]> {
-    const res = await apiRequest<{ followUps: FollowUpSampleCase[] }>("/__samples/followups", {
-      timeoutMs: 8_000,
-    });
+    const res = await apiRequest<{ followUps: FollowUpSampleCase[] }>(
+      "/static-data/sample-followups.json",
+      { timeoutMs: 15_000 },
+    );
     return res.followUps ?? [];
   },
 };

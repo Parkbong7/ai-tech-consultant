@@ -13,8 +13,14 @@ DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite"
 
 @dataclass(frozen=True)
 class Settings:
-    port: int = int(os.getenv("KNOWLEDGE_BRAIN_PORT", "8001"))
+    port: int = int(os.getenv("PORT") or os.getenv("KNOWLEDGE_BRAIN_PORT", "8001"))
     data_dir: Path = Path(os.getenv("KNOWLEDGE_BRAIN_DATA_DIR", str(_REPO_ROOT / "data"))).resolve()
+    index_archive_url: str = field(
+        default_factory=lambda: os.getenv("KNOWLEDGE_BRAIN_INDEX_ARCHIVE_URL", "")
+    )
+    require_index: bool = field(
+        default_factory=lambda: os.getenv("KNOWLEDGE_BRAIN_REQUIRE_INDEX", "false").lower() == "true"
+    )
     llm_provider: str = field(default_factory=lambda: os.getenv("LLM_PROVIDER", "gemini"))
     gemini_api_key: str = field(
         default_factory=lambda: os.getenv("GEMINI_API_KEY", "") or os.getenv("GOOGLE_API_KEY", ""),

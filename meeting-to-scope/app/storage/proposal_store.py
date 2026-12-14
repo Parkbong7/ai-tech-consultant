@@ -176,6 +176,30 @@ class ProposalStore:
         )
         return decision
 
+    def ensure_seed_proposals(self, eval_dataset_path: Path | None = None) -> int:
+        """Seed follow-up baseline proposal if proposal_store_dir is empty on an ephemeral filesystem."""
+        dataset = eval_dataset_path or (
+            Path(__file__).resolve().parents[3]
+            / "tests"
+            / "evals"
+            / "datasets"
+            / "meeting_to_scope_eval.json"
+        )
+        if not dataset.exists():
+            return 0
+        try:
+            raw = json.loads(dataset.read_text(encoding="utf-8"))
+            baseline = raw.get("baseline_proposal_for_followups")
+            if not isinstance(baseline, dict):
+                return 0
+            record = GenerateProposalResponse.model_validate(baseline)
+            if self.get(record.proposal.proposal_id) is None:
+                self.save(record)
+                return 1
+        except Exception:  # noqa: BLE001 - seed fallback must not crash startup
+            return 0
+        return 0
+
     def list_summaries(self) -> list[SavedProposalSummary]:
         """List lightweight summaries of all persisted proposals sorted newest-first."""
         if not self.base_dir.exists():

@@ -1,0 +1,128 @@
+services:
+  - type: web
+    name: ai-tech-consultant-kb
+    runtime: python
+    plan: free
+    healthCheckPath: /health
+    buildCommand: >-
+      pip install --no-cache-dir -r knowledge-brain/requirements-render.txt &&
+      python -c "from chromadb.utils.embedding_functions import ONNXMiniLM_L6_V2; ONNXMiniLM_L6_V2()._download_model_if_not_exists()"
+    startCommand: cd knowledge-brain && uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8001}
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.11
+      - key: LLM_PROVIDER
+        value: gemini
+      - key: GEMINI_MODEL
+        value: gemini-3.5-flash-lite
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: EMBEDDING_PROVIDER
+        value: onnx-minilm
+      - key: EMBEDDING_MODEL_NAME
+        value: all-MiniLM-L6-v2
+      - key: KNOWLEDGE_BRAIN_REQUIRE_INDEX
+        value: "true"
+      - key: KNOWLEDGE_BRAIN_INDEX_ARCHIVE_URL
+        value: https://github.com/Parkbong7/ai-tech-consultant/releases/download/kb-index-v1/knowledge-brain-vectordb.tar.gz
+      - key: CORS_ALLOW_ORIGINS
+        fromService:
+          type: web
+          name: ai-tech-consultant-frontend
+          envVarKey: RENDER_EXTERNAL_URL
+      - key: CORS_ALLOW_ORIGIN_REGEX
+        value: ^https://[a-z0-9-]+\.onrender\.com$
+
+  - type: web
+    name: ai-tech-consultant-inbox
+    runtime: node
+    plan: free
+    healthCheckPath: /health
+    buildCommand: npm --prefix inbox-agent ci --include=dev && npm --prefix inbox-agent run build
+    startCommand: node inbox-agent/dist/index.js
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: LLM_PROVIDER
+        value: gemini
+      - key: GEMINI_MODEL
+        value: gemini-3.5-flash-lite
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: KNOWLEDGE_BRAIN_API_URL
+        fromService:
+          type: web
+          name: ai-tech-consultant-kb
+          envVarKey: RENDER_EXTERNAL_URL
+      - key: KNOWLEDGE_BRAIN_TIMEOUT_MS
+        value: "45000"
+      - key: INBOX_FEEDBACK_FILE
+        value: /tmp/inbox_feedback.json
+      - key: CORS_ALLOW_ORIGINS
+        fromService:
+          type: web
+          name: ai-tech-consultant-frontend
+          envVarKey: RENDER_EXTERNAL_URL
+      - key: CORS_ALLOW_ORIGIN_REGEX
+        value: ^https://[a-z0-9-]+\.onrender\.com$
+
+  - type: web
+    name: ai-tech-consultant-scope
+    runtime: python
+    plan: free
+    healthCheckPath: /health
+    buildCommand: pip install --no-cache-dir ./meeting-to-scope
+    startCommand: cd meeting-to-scope && uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8003}
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.11
+      - key: LLM_PROVIDER
+        value: gemini
+      - key: GEMINI_MODEL
+        value: gemini-3.5-flash-lite
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: KNOWLEDGE_BRAIN_API_URL
+        fromService:
+          type: web
+          name: ai-tech-consultant-kb
+          envVarKey: RENDER_EXTERNAL_URL
+      - key: KNOWLEDGE_BRAIN_TIMEOUT_SECONDS
+        value: "60.0"
+      - key: MEETING_TO_SCOPE_PROPOSAL_DIR
+        value: /tmp/meeting_proposals
+      - key: CORS_ALLOW_ORIGINS
+        fromService:
+          type: web
+          name: ai-tech-consultant-frontend
+          envVarKey: RENDER_EXTERNAL_URL
+      - key: CORS_ALLOW_ORIGIN_REGEX
+        value: ^https://[a-z0-9-]+\.onrender\.com$
+
+  - type: web
+    name: ai-tech-consultant-frontend
+    runtime: static
+    buildCommand: npm --prefix frontend ci --include=dev && npm --prefix frontend run build
+    staticPublishPath: frontend/dist
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: VITE_KNOWLEDGE_BRAIN_API_URL
+        fromService:
+          type: web
+          name: ai-tech-consultant-kb
+          envVarKey: RENDER_EXTERNAL_URL
+      - key: VITE_INBOX_AGENT_API_URL
+        fromService:
+          type: web
+          name: ai-tech-consultant-inbox
+          envVarKey: RENDER_EXTERNAL_URL
+      - key: VITE_MEETING_TO_SCOPE_API_URL
+        fromService:
+          type: web
+          name: ai-tech-consultant-scope
+          envVarKey: RENDER_EXTERNAL_URL

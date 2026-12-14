@@ -23,7 +23,7 @@ export interface AskResponse {
 }
 
 export interface VectorStoreStatus {
-  status: "ok" | "error";
+  status: "ok" | "empty" | "error";
   collection: string;
   chunk_count: number;
   detail: string | null;

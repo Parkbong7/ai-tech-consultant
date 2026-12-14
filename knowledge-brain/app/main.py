@@ -8,6 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.api.routes import chat, health, ingestion, knowledge, learning, retrieval
 from app.core.config import settings
 from app.providers.factory import get_embedding_provider
+from app.retrieval.bootstrap import ensure_vector_index_ready
 from app.retrieval.retriever import get_vector_store
 
 
@@ -19,6 +20,7 @@ async def lifespan(_app: FastAPI):
         and settings.embedding_provider != "mock"
     ):
         def _warm_up() -> None:
+            ensure_vector_index_ready(settings)
             store = get_vector_store(settings)
             store.count()
             provider = get_embedding_provider(settings)
@@ -26,7 +28,7 @@ async def lifespan(_app: FastAPI):
             if callable(embed):
                 embed("warmup query")
 
-        # Warm up embeddings concurrently so uvicorn binds :8001 immediately without blocking startup health checks.
+        # Warm up index/embeddings concurrently so uvicorn binds :PORT immediately for health checks.
         warmup_task = asyncio.create_task(asyncio.to_thread(_warm_up))
     try:
         yield
@@ -45,9 +47,11 @@ _cors_origins = [
     ).split(",")
     if origin.strip()
 ]
+_cors_origin_regex = os.getenv("CORS_ALLOW_ORIGIN_REGEX", "").strip() or None
 app.add_middleware(
     CORSMiddleware,
     allow_origins=_cors_origins,
+    allow_origin_regex=_cors_origin_regex,
     allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],

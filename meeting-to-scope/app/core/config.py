@@ -13,7 +13,7 @@ DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite"
 
 @dataclass(frozen=True)
 class Settings:
-    port: int = int(os.getenv("MEETING_TO_SCOPE_PORT", "8003"))
+    port: int = int(os.getenv("PORT") or os.getenv("MEETING_TO_SCOPE_PORT", "8003"))
     knowledge_brain_api_url: str = field(
         default_factory=lambda: os.getenv("KNOWLEDGE_BRAIN_API_URL", "http://127.0.0.1:8001").rstrip("/")
     )

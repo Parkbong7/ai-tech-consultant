@@ -83,9 +83,25 @@ const ALLOWED_CORS_ORIGINS = new Set(
     .filter(Boolean),
 );
 
+const ALLOWED_CORS_ORIGIN_REGEX = (() => {
+  const raw = (process.env.CORS_ALLOW_ORIGIN_REGEX ?? "").trim();
+  if (!raw) return null;
+  try {
+    return new RegExp(raw);
+  } catch {
+    return null;
+  }
+})();
+
+function isOriginAllowed(origin: string | undefined): origin is string {
+  if (!origin) return false;
+  if (ALLOWED_CORS_ORIGINS.has(origin)) return true;
+  return ALLOWED_CORS_ORIGIN_REGEX !== null && ALLOWED_CORS_ORIGIN_REGEX.test(origin);
+}
+
 function applyCorsHeaders(req: http.IncomingMessage, res: http.ServerResponse): void {
   const origin = req.headers.origin;
-  if (origin && ALLOWED_CORS_ORIGINS.has(origin)) {
+  if (isOriginAllowed(origin)) {
     res.setHeader("Access-Control-Allow-Origin", origin);
     res.setHeader("Vary", "Origin");
   }
@@ -215,9 +231,10 @@ export function loadDefaultSampleEmails(): unknown[] {
 }
 
 function createDefaultDependencies(): InboxAgentDependencies {
+  const kbTimeoutMs = Number(process.env.KNOWLEDGE_BRAIN_TIMEOUT_MS);
   const knowledgeClient = new KnowledgeBrainClient({
     baseUrl: env.knowledgeBrainApiUrl,
-    timeoutMs: 30_000,
+    timeoutMs: Number.isFinite(kbTimeoutMs) && kbTimeoutMs > 0 ? kbTimeoutMs : 45_000,
   });
 
   let cachedServices:

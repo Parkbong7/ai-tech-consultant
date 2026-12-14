@@ -20,7 +20,7 @@ export interface AllServiceHealth {
 
 async function probeService<T>(url: string): Promise<ServiceProbeResult<T>> {
   try {
-    const data = await apiRequest<T>(url, { timeoutMs: 5_000 });
+    const data = await apiRequest<T>(url, { timeoutMs: 45_000 });
     return { reachable: true, data };
   } catch (error) {
     return {
@@ -41,8 +41,8 @@ export const systemApi = {
   },
 
   async getEvaluationRuns(): Promise<EvalRunReport[]> {
-    const res = await apiRequest<{ runs: EvalRunReport[] }>("/__evals/summary", {
-      timeoutMs: 8_000,
+    const res = await apiRequest<{ runs: EvalRunReport[] }>("/static-data/evals-summary.json", {
+      timeoutMs: 15_000,
     });
     return res.runs ?? [];
   },

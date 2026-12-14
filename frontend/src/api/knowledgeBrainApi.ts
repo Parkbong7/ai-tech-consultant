@@ -13,13 +13,13 @@ const KB_BASE = API_URLS.knowledgeBrain;
 export const knowledgeBrainApi = {
   getHealth(): Promise<KnowledgeHealthResponse> {
     return apiRequest<KnowledgeHealthResponse>(`${KB_BASE}/api/knowledge/health`, {
-      timeoutMs: 6_000,
+      timeoutMs: 45_000,
     });
   },
 
   getStats(): Promise<KnowledgeStatsResponse> {
     return apiRequest<KnowledgeStatsResponse>(`${KB_BASE}/api/knowledge/stats`, {
-      timeoutMs: 8_000,
+      timeoutMs: 45_000,
     });
   },
 

@@ -1,16 +1,26 @@
 const VITE_ENV: Record<string, string | undefined> =
   (import.meta as { env?: Record<string, string | undefined> }).env ?? {};
 
+function normalizeServiceBaseUrl(rawValue: string | undefined, fallback: string): string {
+  const trimmed = (rawValue ?? "").trim();
+  if (!trimmed) return fallback;
+  const withScheme = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+  return withScheme.replace(/\/+$/, "");
+}
+
 export const API_URLS = {
-  knowledgeBrain: (
-    VITE_ENV.VITE_KNOWLEDGE_BRAIN_API_URL ?? "http://localhost:8001"
-  ).replace(/\/+$/, ""),
-  inboxAgent: (
-    VITE_ENV.VITE_INBOX_AGENT_API_URL ?? "http://localhost:8002"
-  ).replace(/\/+$/, ""),
-  meetingToScope: (
-    VITE_ENV.VITE_MEETING_TO_SCOPE_API_URL ?? "http://localhost:8003"
-  ).replace(/\/+$/, ""),
+  knowledgeBrain: normalizeServiceBaseUrl(
+    VITE_ENV.VITE_KNOWLEDGE_BRAIN_API_URL,
+    "http://localhost:8001",
+  ),
+  inboxAgent: normalizeServiceBaseUrl(
+    VITE_ENV.VITE_INBOX_AGENT_API_URL,
+    "http://localhost:8002",
+  ),
+  meetingToScope: normalizeServiceBaseUrl(
+    VITE_ENV.VITE_MEETING_TO_SCOPE_API_URL,
+    "http://localhost:8003",
+  ),
 };
 
 export class ApiClientError extends Error {

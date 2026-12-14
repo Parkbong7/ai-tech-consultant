@@ -15,7 +15,7 @@ const INBOX_BASE = API_URLS.inboxAgent;
 export const inboxApi = {
   getSampleEmails(): Promise<SampleEmailsResponse> {
     return apiRequest<SampleEmailsResponse>(`${INBOX_BASE}/api/inbox/samples`, {
-      timeoutMs: 8_000,
+      timeoutMs: 45_000,
     });
   },
 
@@ -53,7 +53,7 @@ export const inboxApi = {
 
   getFeedbackStats(): Promise<InboxFeedbackStatsResponse> {
     return apiRequest<InboxFeedbackStatsResponse>(`${INBOX_BASE}/api/inbox/feedback/stats`, {
-      timeoutMs: 8_000,
+      timeoutMs: 45_000,
     });
   },
 };

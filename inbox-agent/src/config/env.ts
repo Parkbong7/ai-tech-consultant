@@ -102,7 +102,7 @@ export function loadEnv(
     }
   }
 
-  const rawPort = Number(sourceEnv.INBOX_AGENT_PORT ?? 8002);
+  const rawPort = Number(sourceEnv.PORT ?? sourceEnv.INBOX_AGENT_PORT ?? 8002);
   const port = Number.isFinite(rawPort) && rawPort > 0 ? rawPort : 8002;
 
   const rawProvider = (sourceEnv.LLM_PROVIDER ?? "gemini").trim().toLowerCase();

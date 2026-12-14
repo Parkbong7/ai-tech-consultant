@@ -58,12 +58,21 @@ def knowledge_health() -> KnowledgeHealthResponse:
     try:
         store = get_vector_store(settings)
         chunk_count = store.count()
-        vs_status = VectorStoreStatus(
-            status="ok",
-            collection=settings.chroma_collection_name,
-            chunk_count=chunk_count,
-        )
-        overall_status = "ok"
+        if settings.require_index and chunk_count == 0:
+            vs_status = VectorStoreStatus(
+                status="empty",
+                collection=settings.chroma_collection_name,
+                chunk_count=0,
+                detail="Knowledge index is empty (0 chunks); set KNOWLEDGE_BRAIN_INDEX_ARCHIVE_URL or run ingestion.",
+            )
+            overall_status = "degraded"
+        else:
+            vs_status = VectorStoreStatus(
+                status="ok",
+                collection=settings.chroma_collection_name,
+                chunk_count=chunk_count,
+            )
+            overall_status = "ok"
     except Exception as exc:  # noqa: BLE001
         vs_status = VectorStoreStatus(
             status="error",
